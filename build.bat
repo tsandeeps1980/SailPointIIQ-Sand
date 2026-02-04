@@ -1,1 +1,1 @@
-ant %*
+C:\Sandeep\Software\apache-ant-1.10.15\bin\ant %*

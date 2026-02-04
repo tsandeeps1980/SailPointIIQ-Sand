@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" modified="1596133044113" name="Support - Rules - ModifyApp">
+  <Description>
+    The purpose of this rule testing
+  </Description>
+  <Source>
+import sailpoint.object.Identity;
+import sailpoint.object.Link;
+import sailpoint.object.Application;
+import sailpoint.object.ProvisioningPlan;
+import sailpoint.object.ProvisioningPlan.AccountRequest;
+import sailpoint.object.ProvisioningPlan.AttributeRequest;
+import sailpoint.object.ProvisioningPlan.PermissionRequest;
+import sailpoint.object.ProvisioningResult;
+import org.apache.commons.logging.LogFactory;
+import org.apache.log4j.Logger;
+import sailpoint.api.Provisioner;
+import java.util.HashMap;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import sailpoint.object.ProvisioningProject;
+import sailpoint.object.Attributes;
+
+
+	Log log = LogFactory.getLog("org.tmo.products.iam.rule.TMOSupportRulesModifyApp");
+
+	String identities = "KAKP8006,EKNQ3808,FHFB8909,OQKP1642,XGTQ7758,QJXD6479,LKWX4968,HRZZ8762,QXZA1970,DDGY1037,SKNQ6849,YJLU6091,UULO2642,KDKZ2318,PHUV7094,BJZT7426,DJFS8510"; // add here identity cube with comma seprated
+	String[] identityArray = identities.split(",");
+	String responseSuccess = "";
+	String responseFailure = "";
+	String appName = "ADAM-Target"; // Change application name
+	String attributeNameTarget = "storeNumber";  // Change target attribute name
+	String attributeNameIIQ = "storeNumber";          // Change IIQ attribute name
+
+	log.debug("Process =Support Rule || Rule =  Support - Rules - ModifyApp || Appliction Name  = " + appName + " || Info = Enter Support - Rules - ModifyApp");
+
+	for (int i = 0; i&lt; identityArray.length; i++) {
+
+	    Identity identity = context.getObjectByName(Identity.class, identityArray[i]);
+
+	    if (identity != null) {
+		
+		Link appLink = identity.getLink(context.getObjectByName(Application.class, appName));
+        if(appLink != null) {
+		String nativeIdentity=appLink.getNativeIdentity();
+		if(nativeIdentity!=null)
+		{
+	       String attributeValue = identity.getStringAttribute(attributeNameIIQ);
+      //String attributeValue="CN=" + identity.getStringAttribute("ntID") + ",OU=People,DC=TMobile,DC=Org";
+			List requests = new ArrayList();
+	        if (attributeValue == null)
+	            attributeValue = "";
+
+	        log.debug("Process =Support Rule || Rule =  Support - Rules - ModifyApp || User ID  = " + identityArray[i] + " || Appliction Name  = " + appName + " || Appliction nativeIdentity  = " + nativeIdentity + " || attributeNameTarget  = " + attributeNameTarget + " || attributeValue = " + attributeValue);
+	        ProvisioningPlan plan = new ProvisioningPlan();
+	        AccountRequest acctReq = new AccountRequest(ProvisioningPlan.AccountRequest.Operation.Modify, appName, null, null);
+	        //plan.setNativeIdentity(identity.getName());
+			plan.setIdentity(identity);		
+
+	        AttributeRequest attributeReq = new AttributeRequest(attributeNameTarget, ProvisioningPlan.Operation.Set, attributeValue);
+			acctReq.setNativeIdentity(nativeIdentity);
+	        acctReq.add(attributeReq);
+			requests.add(acctReq);
+			plan.setAccountRequests(requests);
+Attributes planArgs = new Attributes(); 
+			planArgs.put("noFiltering", true);
+			plan.setArguments(planArgs);
+	        Provisioner provisioner = new Provisioner(context);
+			 ProvisioningProject proj = provisioner.compile(plan, null);
+	        provisioner.execute(proj);
+
+	        responseSuccess = identityArray[i] + "," + responseSuccess;
+
+	        log.debug("Process =Support Rule || Rule =  Support - Rules - ModifyApp || User ID  = " + identityArray[i] + " || Appliction Name  = " + appName + " || Appliction nativeIdentity  = " + nativeIdentity + " || attributeNameTarget  = " + attributeNameTarget + " || attributeValue = " + attributeValue+" || plan = " + plan.toXml());
+
+	        log.debug("Process =Support Rule || Rule =  Support - Rules - ModifyApp || User ID  = " + identityArray[i] + " || Appliction Name  = " + appName + " || Appliction nativeIdentity  = " + nativeIdentity + " || attributeNameTarget  = " + attributeNameTarget + " || attributeValue = " + attributeValue+" || Info = Provisioning done....");
+			
+			}
+			else
+				responseFailure = identityArray[i] + "," + responseFailure;
+	    }
+      }
+		else
+			responseFailure = identityArray[i] + "," + responseFailure;
+	}
+	
+	log.debug("Process =Support Rule || Rule =  Support - Rules - ModifyApp || responseSuccess= "+responseSuccess+" || responseFailure= "+responseFailure);
+
+	return "responseSuccess= "+responseSuccess+" || responseFailure= "+responseFailure;
+    </Source>
+</Rule>

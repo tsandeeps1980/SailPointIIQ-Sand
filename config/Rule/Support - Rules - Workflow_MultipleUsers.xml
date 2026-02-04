@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="Support - Rules - Workflow_MultipleUsers">
+  <Description>
+    The purpose of this rule testing
+  </Description>
+  <Source>
+		import sailpoint.object.Identity;
+		import sailpoint.object.WorkflowLaunch;
+		import sailpoint.object.Workflow;
+		import sailpoint.object.ProvisioningPlan;
+		import sailpoint.object.ProvisioningPlan.AccountRequest;
+		import sailpoint.object.ProvisioningPlan.AttributeRequest;
+		import sailpoint.object.ProvisioningPlan.PermissionRequest;
+		import sailpoint.object.ProvisioningResult;
+
+		import org.apache.commons.logging.Log;
+		import org.apache.commons.logging.LogFactory;
+
+		import java.util.HashMap;
+		import sailpoint.api.Workflower;
+
+		Log log = LogFactory.getLog("org.tmo.products.iam.rule.TMOSupportRuleWorkflowMultipleUsers");
+
+		HashMap launchArgsMap = new HashMap();
+
+		String workflowName="TMO - IdentityLifecycle - Employee On-boarding"; // Change workflow here
+		String identities = ""; // add here user name with comma seprated
+		String[]identityArray = identities.split(",");
+		String response = "";
+		for (int i = 0; i &lt; identityArray.length; i++) {
+		    HashMap launchArgsMap = new HashMap();
+
+		    launchArgsMap.put("identityName", identityArray[i]);
+
+		    WorkflowLaunch wflaunch = new WorkflowLaunch();
+		    Workflow wf = (Workflow) context.getObjectByName(Workflow.class,workflowName); 
+
+		    wflaunch.setWorkflowName(wf.getName());
+		    wflaunch.setWorkflowRef(wf.getName());
+		    wflaunch.setCaseName("Support - Rules - Workflow_MultipleUsers " + identityArray[i]);
+		    wflaunch.setVariables(launchArgsMap);
+
+		    //Create Workflower and launch workflow from WorkflowLaunch
+		    Workflower workflower = new Workflower(context);
+		    WorkflowLaunch launch = workflower.launch(wflaunch);
+		    response = identityArray[i] + "," + response;
+			
+		log.debug("Process =Support Rule || Rule =  Support - Rules - Workflow_MultipleUsers || User ID  = " + identityArray[i]+" || Workflow Name  = " + workflowName+" || Info = Workflow processing....");
+		}
+		log.debug("Process =Support Rule || Rule = Support - Rules - Workflow_MultipleUsers || Total users = "+response+" || Info = "+workflowName+" Workflow triggered for identities.");
+		
+		return "Process : " + response;
+    </Source>
+</Rule>

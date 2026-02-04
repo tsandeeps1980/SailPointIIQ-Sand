@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="Support - Rules - PassCodeAttributeUpdate">
+  <Description>
+    The purpose of this rule testing
+  </Description>
+  <ReferencedRules>
+    <Reference class="sailpoint.object.Rule" name="TMO - User Attribute Generation Rule Library"/>
+    <Reference class="sailpoint.object.Rule" name="TMO - Rule Library"/>
+	<Reference class="sailpoint.object.Rule"  name="TMO - Rule Library - Active Directory"/>
+  </ReferencedRules>
+  <Source>
+		import sailpoint.object.Identity;
+		import sailpoint.object.ProvisioningPlan;
+		import sailpoint.object.ProvisioningPlan.AccountRequest;
+		import sailpoint.object.ProvisioningPlan.AttributeRequest;
+		import sailpoint.object.ProvisioningPlan.PermissionRequest;
+		import sailpoint.object.ProvisioningResult;
+		import sailpoint.tools.Util;
+		import sailpoint.object.Filter;
+		import sailpoint.object.QueryOptions;
+		import org.apache.commons.logging.Log;
+		import org.apache.commons.logging.LogFactory;
+		import java.util.HashMap;
+
+String name = "%%TMO_WORKDAY_APPLICATION_OWNER%%";
+		Log log = LogFactory.getLog("org.tmo.products.iam.rule.TMOSupportPassCodeAttributeUpdate");
+		
+		public Identity getIdentityByAttribute(String attributeName, String attributeValue) {
+			if (attributeValue != null &amp;&amp; attributeName != null) {
+				QueryOptions qo = new QueryOptions();
+		
+				Filter filter = Filter.eq(attributeName, attributeValue);
+				qo.addFilter(filter);
+				List identities = context.getObjects(Identity.class, qo);
+		
+				if (identities != null &amp;&amp; identities.size() == 1) {
+					return (Identity) identities.get(0);
+				} else if (identities != null &amp;&amp; identities.size() > 1) {
+					System.out.println(identities.size() + " Matches for " + attributeValue);
+					return null;
+				}
+			}
+			return null;
+		}
+		
+		String input = Util.readFile("/tmp/iiq_411_AttributeChange.csv");
+		String[] entries = input.split(System.getProperty("line.separator"));	
+		String responseSuccess = "";
+		String responseFailure = "";
+		String message="identity not Exist";
+
+		for (String entry : entries) {
+			String[] parts = entry.split(",");
+			String userid = parts[0];
+
+			Identity usridentity = getIdentityByAttribute("employeeId", userid);
+			if(usridentity!=null)
+			{
+			String passCode=generate411Passcode();
+		    usridentity.setAttribute("profilePassCode411", passCode);
+		    context.saveObject(usridentity);
+		    context.commitTransaction();
+		    context.decache(usridentity);
+			
+			message=provisionToPIER(usridentity);
+			if(message!=null &amp;&amp; message.equals("SUCCESS"))
+				responseSuccess = userid+" : "+message+ "," + responseSuccess;
+			else
+				responseFailure = userid+" : "+message+ "," + responseFailure;
+				
+			log.debug("Process =Support Rule || Rule = Support - Rules - PassCodeAttributeUpdate || User ID  = " + userid+" || PIER Response  = " + message+" || Info = Changing identity attribute");
+			}
+			else
+			{
+				responseFailure = userid+" : "+message+ "," + responseFailure;
+			}
+		}
+		log.debug("Process =Support Rule || Rule = Support - Rules - PassCodeAttributeUpdate || Success users = "+responseSuccess+" || Failure users = "+responseFailure+" || Info = 411 Passcode changes Processed.");
+		
+		return "Process Success : " + responseSuccess+" || Process Failure : " + responseFailure;
+    </Source>
+</Rule>

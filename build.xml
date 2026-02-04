@@ -571,6 +571,18 @@
             </else>
         </if>
     </target>
+	<target name="customFile" depends="war"
+        description="Extracts custom folder from identityiq.war and moves it to external location">
+    <echo>Creating custom files import</echo>
+	<mkdir dir="build/deploy/importExtract"/>
+    <unzip src="build/deploy/identityiq.war" dest="build/deploy/importExtract">
+        <patternset>
+            <include name="WEB-INF/config/custom/**"/>
+        </patternset>
+    </unzip>
+
+    <echo>Custom folder exported</echo>
+    </target>
 
     <!--                                                            -->
     <!-- Target: deploy                                             -->
