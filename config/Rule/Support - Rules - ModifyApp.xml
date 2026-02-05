@@ -23,7 +23,7 @@ import sailpoint.object.ProvisioningProject;
 import sailpoint.object.Attributes;
 
 
-	Log log = LogFactory.getLog("org.tmo.products.iam.rule.TMOSupportRulesModifyApp");
+	Log log = LogFactory.getLog("org.tmo.products.iam.rule.TMOSupportRulesModifyAppTest");
 
 	String identities = "KAKP8006,EKNQ3808,FHFB8909,OQKP1642,XGTQ7758,QJXD6479,LKWX4968,HRZZ8762,QXZA1970,DDGY1037,SKNQ6849,YJLU6091,UULO2642,KDKZ2318,PHUV7094,BJZT7426,DJFS8510"; // add here identity cube with comma seprated
 	String[] identityArray = identities.split(",");
