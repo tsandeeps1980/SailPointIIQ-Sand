@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="NERM-Rule-Common-Library">
+  <Description>
+    This is the Common Util Rule where we have methods defined for NERM.
+  </Description>
+  <Source> 
+  <![CDATA[
+  import java.util.Iterator; 
+  import sailpoint.api.SailPointContext;
+  import sailpoint.object.Identity;
+  import sailpoint.object.ManagedAttribute;
+  import sailpoint.object.ProvisioningPlan;
+  import sailpoint.object.ProvisioningResult;
+  import sailpoint.object.ProvisioningPlan.AccountRequest;
+  import sailpoint.object.ProvisioningPlan.AttributeRequest;
+  import sailpoint.object.ProvisioningProject;
+  import sailpoint.tools.GeneralException;
+  import sailpoint.object.Application;
+  import sailpoint.api.Aggregator; 
+  import sailpoint.tools.Util;
+  import sailpoint.api.Aggregator;  
+  import sailpoint.connector.Connector; 
+  import sailpoint.object.ResourceObject;
+  import sailpoint.object.Attributes;
+  import sailpoint.object.Rule;
+  import sailpoint.api.Provisioner;   
+  import sailpoint.object.TaskResult; 
+  
+   public String aggregateSingleAccount(String applicationName, String accountName) 
+    {	   
+    String errorMessage = "";  
+    System.out.println("aggregateSingleAccount : applicationName :: "+applicationName+"accountName::" + accountName);
+    Application appObject = context.getObjectByName(Application.class, applicationName);  
+    String appConnName = appObject.getConnector();  
+    Connector appConnector = sailpoint.connector.ConnectorFactory.getConnector(appObject, null);  
+    if (null == appConnector) {  
+      errorMessage = "Failed to construct an instance of connector [" + appConnName + "]";  
+      return errorMessage;  
+    } 		  
+    ResourceObject rObj = null;  
+    try {  
+      rObj = (ResourceObject) appConnector.getObject("account", accountName, null);  
+    } catch (sailpoint.connector.ObjectNotFoundException onfe) {  
+      errorMessage = "Connector could not find account: [" + accountName + "]";  
+      errorMessage += " in application  [" + applicationName + "]";   
+      return errorMessage;  
+    }  catch (Exception e) {    
+    }  
+    if (null == rObj) {  
+      errorMessage = "ERROR: Could not get ResourceObject for account: " + accountName;  
+      return errorMessage;  
+    }
+	System.out.println("aggregateSingleAccount : rObj :: "+rObj.toXml());
+  Rule customizationRule = appObject.getCustomizationRule();
+
+    if (null != customizationRule) {  
+
+      try {  
+        HashMap ruleArgs = new HashMap();  
+        ruleArgs.put("context",     context);  
+        ruleArgs.put("object",      rObj);  
+        ruleArgs.put("application", appObject);  
+        ruleArgs.put("connector",   appConnector);  
+        ruleArgs.put("state",       new HashMap());  
+        ResourceObject newRObj = context.runRule(customizationRule, ruleArgs, null);  
+        if (null != newRObj) {  
+          rObj = newRObj;  
+        }      
+
+      } catch (Exception ex) {  
+        log.error("Error while running Customization rule for " + applicationName);  
+
+      }    
+    }
+  
+    Attributes argMap = new Attributes();     
+    argMap.put("noOptimizeReaggregation", "false"); 
+    Aggregator agg = new Aggregator(context, argMap);  
+    if (null == agg) {  
+      errorMessage = "Null Aggregator returned from constructor.  Unable to Aggregate!";  
+      return errorMessage;  
+    }  
+    TaskResult taskResult = agg.aggregate(appObject, rObj);  
+    log.debug("aggregation complete.");  
+    if (null == taskResult) {  
+      errorMessage = "ERROR: Null taskResult returned from aggregate() call."; 
+
+      return errorMessage;  
+    }  
+   System.out.println("TaskResult details: \n" + taskResult.toXml());  
+
+    return ("Success"); 
+  }
+  ]]>
+    </Source>
+</Rule>

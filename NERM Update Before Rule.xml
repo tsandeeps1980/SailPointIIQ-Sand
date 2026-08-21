@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule created="1787185686297" id="c0a8018ea01a14f681a01c916719025c" language="beanshell" modified="1787190709552" name="NERM Update Before Rule" significantModified="1787190709552" type="WebServiceBeforeOperationRule">
+  <Description>The Web Services connector will call this rule before performing ANY defined operation. This rule can be used to add/update values in the endpoint object before performing the operation and/or add persistent values to the application's data.
+(See information about what to return for more information)</Description>
+  <Signature returnType="Object"/>
+  <Source>import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import connector.common.JsonUtil;
+import connector.common.Util;
+import sailpoint.connector.webservices.EndPoint;
+import sailpoint.connector.webservices.WebServicesClient;
+import sailpoint.object.ProvisioningPlan;
+import sailpoint.object.ProvisioningPlan.AccountRequest;
+import sailpoint.object.ProvisioningPlan.AttributeRequest;
+import java.util.Arrays;
+import java.util.List;
+import sailpoint.tools.Util;
+  
+  
+ System.out.println("aaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+ System.out.println("NERM Update Before Rule==="+provisioningPlan.toXml());
+Map body = requestEndPoint.getBody();
+String jsonBody = (String) body.get("jsonBody");	
+Map jsonMap = JsonUtil.toMap(jsonBody);
+String name=null;
+String email=null;
+String title=null;
+if (jsonMap != null) {               		
+	if (provisioningPlan != null) {	
+		
+		for (AccountRequest accReq : Util.iterate(provisioningPlan.getAccountRequests())) {
+			if(AccountRequest.Operation.Modify.equals(accReq.getOperation()))
+			{				
+				AttributeRequest nameAttr = accReq.getAttributeRequest("name");
+				if(nameAttr!=null &amp;&amp; nameAttr.getValue()!=null)
+				{
+					name=nameAttr.getValue();
+				}
+				AttributeRequest emailAttr = accReq.getAttributeRequest("email");
+				if(emailAttr!=null &amp;&amp; emailAttr.getValue()!=null)
+				{
+					email=emailAttr.getValue();
+				}
+				AttributeRequest titleAttr = accReq.getAttributeRequest("title");
+				if(titleAttr!=null &amp;&amp; titleAttr.getValue()!=null)
+				{
+					title=titleAttr.getValue();
+				}
+			}
+		}
+ 
+
+		Map user = new HashMap();			
+		if(!Util.isEmpty(name))
+			user.put("name",name);
+		if(!Util.isEmpty(email))
+			user.put("email",email);
+		if(!Util.isEmpty(title))
+			user.put("title",title);
+        
+		if (user != null &amp;&amp; !user.isEmpty())
+		{
+        jsonMap.put("user", user);
+		}
+		String addJsonfinalBody = JsonUtil.render(jsonMap);
+      System.out.println("NERM Update Before Rule===addJsonfinalBody===="+addJsonfinalBody);
+		body.put("jsonBody", addJsonfinalBody);
+		requestEndPoint.setBody(body);
+
+	}					                 
+}
+
+return requestEndPoint;</Source>
+</Rule>

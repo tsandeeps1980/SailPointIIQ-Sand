@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="NERM Add Entitlement Before Rule" type="WebServiceBeforeOperationRule">
+  <Description>The Web Services connector will call this rule before performing ANY defined operation. This rule can be used to add/update values in the endpoint object before performing the operation and/or add persistent values to the application's data.
+(See information about what to return for more information)</Description>
+  <Signature returnType="Object"/>
+  <Source>
+<![CDATA[
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import connector.common.JsonUtil;
+import connector.common.Util;
+import sailpoint.connector.webservices.EndPoint;
+import sailpoint.connector.webservices.WebServicesClient;
+import sailpoint.object.ProvisioningPlan;
+import sailpoint.object.ProvisioningPlan.AccountRequest;
+import sailpoint.object.ProvisioningPlan.AttributeRequest;
+import java.util.Arrays;
+import java.util.List;
+import sailpoint.tools.Util;
+import sailpoint.object.ProvisioningPlan;
+import sailpoint.object.Identity;
+import sailpoint.object.Link;
+import sailpoint.api.IdentityService;
+  
+  
+ System.out.println("******NERM Add Entitlement Before Rule******");
+ System.out.println("NERM Add Entitlement Before Rule==="+provisioningPlan.toXml());
+Map body = requestEndPoint.getBody();
+String jsonBody = (String) body.get("jsonBody");	
+Map jsonMap = JsonUtil.toMap(jsonBody);
+String name=null;
+String email=null;
+String title=null;
+String group_strings=null;
+if (jsonMap != null) {               		
+	if (provisioningPlan != null) {	
+	String appName=application.getName();
+	String identityName = provisioningPlan.getNativeIdentity();
+	Identity identity = context.getObjectByName(Identity.class,identityName);
+	IdentityService identityService = new IdentityService(context);
+	  List lnkList = identityService.getLinks(identity, application);
+	  Link link = null;
+	  List groupLinkList = new ArrayList();
+	  List groupList = null;
+	   if(lnkList!=null && !lnkList.isEmpty()) {
+			link = (Link) lnkList.get(0);
+			if(link!=null)
+			{
+				Object link_group= (Object)link.getAttribute("group");		
+				if (link_group instanceof List) {
+					groupLinkList.addAll((List) link_group);
+				}
+				else if (link_group instanceof String) {
+					groupLinkList.add((String) link_group);
+				}
+			}
+		}
+		System.out.println("NERM Add Entitlement Before Rule===groupLinkList===="+groupLinkList);
+		for (AccountRequest accReq : Util.iterate(provisioningPlan.getAccountRequests())) {
+			if(AccountRequest.Operation.Modify.equals(accReq.getOperation()) || AccountRequest.Operation.Enable.equals(accReq.getOperation()) || AccountRequest.Operation.Disable.equals(accReq.getOperation()))
+			{				
+				AttributeRequest groupReq = accReq.getAttributeRequest("group");
+				if(groupReq!=null  && ProvisioningPlan.Operation.Add.equals(groupReq.getOperation()))
+				{
+					Object groups = groupReq.getValue();
+					System.out.println("NERM Add Entitlement Before Rule===groupReq===="+groups);
+					if(groups!=null)
+					{
+						groupList = new ArrayList();
+						if (groups instanceof List) {
+							groupList.addAll((List) groups);
+						}
+						else if (groups instanceof String) {
+							groupList.add((String) groups);
+						}
+						if(!groupList.isEmpty())
+						{
+							groupLinkList.addAll(groupList);
+						}
+					}
+				}
+			}
+		}
+		System.out.println("NERM Add Entitlement Before Rule===Added groups===="+groupLinkList);
+
+		Map user = new HashMap();
+        String groupString = "";		
+		if(groupLinkList!=null && !groupLinkList.isEmpty())
+		{
+		    List addedGroups = new ArrayList();
+			for (Object group : groupLinkList) 
+			{
+				if (group != null) {
+					String groupName = group.toString();
+					 if (!addedGroups.contains(groupName)) 
+					 {
+						if (groupString.length() > 0) {
+							groupString = groupString + ",";
+						}
+						groupString = groupString + groupName;
+						addedGroups.add(groupName);
+					}
+				}
+			}			
+		}
+		user.put("group_strings",groupString);
+        System.out.println("NERM Add Entitlement Before Rule===groupString===="+groupString);
+		if (user != null && !user.isEmpty())
+		{
+        jsonMap.put("user", user);
+		}
+		String addJsonfinalBody = JsonUtil.render(jsonMap);
+      System.out.println("NERM Add Entitlement Before Rule===addJsonfinalBody===="+addJsonfinalBody);
+		body.put("jsonBody", addJsonfinalBody);
+		requestEndPoint.setBody(body);
+
+	}					                 
+}
+
+return requestEndPoint;
+]]>
+</Source>
+</Rule>

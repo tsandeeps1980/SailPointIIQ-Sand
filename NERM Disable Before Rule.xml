@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule created="1787185686297" id="c0a8018ea01a14f681a01cd7e7dc04b7" language="beanshell" modified="1787191085143" name="NERM Disable Before Rule" significantModified="1787191085143" type="WebServiceBeforeOperationRule">
+  <Description>The Web Services connector will call this rule before performing ANY defined operation. This rule can be used to add/update values in the endpoint object before performing the operation and/or add persistent values to the application's data.
+(See information about what to return for more information)</Description>
+  <Signature returnType="Object"/>
+  <Source>import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import connector.common.JsonUtil;
+import connector.common.Util;
+import sailpoint.connector.webservices.EndPoint;
+import sailpoint.connector.webservices.WebServicesClient;
+import sailpoint.object.ProvisioningPlan;
+import sailpoint.object.ProvisioningPlan.AccountRequest;
+import sailpoint.object.ProvisioningPlan.AttributeRequest;
+import java.util.Arrays;
+import java.util.List;
+import sailpoint.tools.Util;
+  
+  
+ System.out.println("bbbbbbbbbbbbbbbbbbbbbbb");
+ System.out.println("NERM Before Disable Rule111111==="+provisioningPlan.toXml());
+Map body = requestEndPoint.getBody();
+String jsonBody = (String) body.get("jsonBody");	
+Map jsonMap = JsonUtil.toMap(jsonBody);
+String group_strings="";
+if (jsonMap != null) {               		
+	if (provisioningPlan != null) {	
+    System.out.println("NERM Before Disable Rule==="+provisioningPlan.toXml());
+		
+		for (AccountRequest accReq : Util.iterate(provisioningPlan.getAccountRequests())) {
+			if(AccountRequest.Operation.Modify.equals(accReq.getOperation()))
+			{				
+				AttributeRequest group_stringsAttr = accReq.getAttributeRequest("group_strings");
+				if(group_stringsAttr!=null &amp;&amp; group_stringsAttr.getValue()!=null)
+				{
+					group_strings=group_stringsAttr.getValue();
+				}
+			}
+		}
+    
+    Map user=jsonMap.get("user");
+		if(user!=null)
+		{		
+
+		user.put("group_strings",group_strings);
+        
+		if (user != null &amp;&amp; !user.isEmpty())
+		{
+        jsonMap.put("user", user);
+		}
+		String addJsonfinalBody = JsonUtil.render(jsonMap);
+      System.out.println("NERM Before Disable Rule===addJsonfinalBody===="+addJsonfinalBody);
+		body.put("jsonBody", addJsonfinalBody);
+		requestEndPoint.setBody(body);
+		}
+	}					                 
+}
+
+return requestEndPoint;</Source>
+</Rule>

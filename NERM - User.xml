@@ -1,0 +1,824 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Application PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Application connector="sailpoint.connector.webservices.WebServicesConnector" created="1786478992083" featuresString="PROVISIONING, ENABLE, PASSWORD, AUTHENTICATE, UNLOCK" id="c0a8018e9ff21a98819ff2721ad20040" modified="1787270952385" name="NERM - User" profileClass="" significantModified="1787270952385" type="Web Services">
+  <Attributes>
+    <Map>
+      <entry key="acctAggregationEnd">
+        <value>
+          <Date>1787267165965</Date>
+        </value>
+      </entry>
+      <entry key="acctAggregationStart">
+        <value>
+          <Date>1787267161109</Date>
+        </value>
+      </entry>
+      <entry key="afterProvisioningRule"/>
+      <entry key="aggregationPartitioned">
+        <value>
+          <Boolean></Boolean>
+        </value>
+      </entry>
+      <entry key="aggregationType" value="account"/>
+      <entry key="apiKey" value="2:ACP:+DO7KFBQYOFKbDGFe5zwqs+dc4Ah6Oo/wNXTXs+1Zgdjv01akloU/FrTdOFwlr/oL5O1lmT6+6hQzTagasoNw8aFz6XPDvZGfAHl7iBunG8reRs7mYrgcqd0Dy5Tk/xVJhYaDFELLMIYYdga++XqLXo0RUj4ZH7ImWTViFJ5wqWFFvgQcyXuGHv+R3EgnTPOPCpGfzv15OKIYi0r4mSKRQ=="/>
+      <entry key="authenticationMethod" value="OAuth2Login"/>
+      <entry key="beforeProvisioningRule" value="NERM BPR Rule"/>
+      <entry key="clientCertAuthEnabled">
+        <value>
+          <Boolean></Boolean>
+        </value>
+      </entry>
+      <entry key="client_id" value="69b93f2d4f3b4df88520c5b9734787d6"/>
+      <entry key="client_secret" value="2:ACP:ZV29BMzaw3OKDLYDyhkxiuRuN9xWbKD5lRMnEelamN6BZGmEas8+QhqLe1IKS8EDhkpQyg+LqLE6NWDrG1H1S56X6yUneBHCr0zCuUn4HP7k1x19xOyGrqrCD4wuGlw3"/>
+      <entry key="compositeDefinition"/>
+      <entry key="connectionParameters">
+        <value>
+          <List>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users?limit=1&amp;metadata=true"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="GET"/>
+              <entry key="operationType" value="Test Connection"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj"/>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.users"/>
+              <entry key="sequenceNumberForEndpoint" value="1"/>
+              <entry key="uniqueNameForEndPoint" value="Test Connection - Get Users"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users?limit=50&amp;offset=$offset$&amp;metadata=true"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="GET"/>
+              <entry key="operationType" value="Account Aggregation"/>
+              <entry key="paginationSteps" value="$offset$ = $offset$ + 50&#xD;&#xA;TERMINATE_IF $response._metadata.total$ &lt;= $offset$"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.users"/>
+              <entry key="sequenceNumberForEndpoint" value="2"/>
+              <entry key="uniqueNameForEndPoint" value="Account Aggregation - Get Users"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="GET"/>
+              <entry key="operationType" value="Get Object"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="3"/>
+              <entry key="uniqueNameForEndPoint" value="Get Object - Get User"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;name&quot;: &quot;$plan.name$&quot;,&#xD;&#xA;    &quot;email&quot;: &quot;$plan.email$&quot;,&#xD;&#xA;    &quot;type&quot;: &quot;$plan.type$&quot;,&#xD;&#xA;    &quot;login&quot;: &quot;$plan.login$&quot;,&#xD;&#xA;    &quot;title&quot;: &quot;$plan.title$&quot;,&#xD;&#xA;    &quot;status&quot;: &quot;$plan.status$&quot;,&#xD;&#xA;    &quot;group_strings&quot;: &quot;$plan.group_strings$&quot;,&#xD;&#xA;    &quot;sailpoint_identity_id&quot;: &quot;$plan.sailpoint_identity_id$&quot;,&#xD;&#xA;    &quot;locale&quot;: &quot;$plan.locale$&quot;,&#xD;&#xA;    &quot;password&quot;: &quot;$plan.password$&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/user"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="POST"/>
+              <entry key="operationType" value="Create Account"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="4"/>
+              <entry key="uniqueNameForEndPoint" value="Create Account - User"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;status&quot;: &quot;$plan.status$&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="PATCH"/>
+              <entry key="operationType" value="Disable Account"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="5"/>
+              <entry key="uniqueNameForEndPoint" value="Disable Account - User"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;status&quot;: &quot;$plan.status$&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="PATCH"/>
+              <entry key="operationType" value="Enable Account"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="6"/>
+              <entry key="uniqueNameForEndPoint" value="Enable Account - User"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule" value="NERM Update Before Rule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;dummyAttr&quot;: &quot;None&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="PATCH"/>
+              <entry key="operationType" value="Update Account"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="7"/>
+              <entry key="uniqueNameForEndPoint" value="Update Account - User"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule" value="NERM Add Entitlement Before Rule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;dummyAttr&quot;: &quot;None&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="PATCH"/>
+              <entry key="operationType" value="Add Entitlement"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="8"/>
+              <entry key="uniqueNameForEndPoint" value="Add Entitlement - Group"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+            <Map>
+              <entry key="afterRule"/>
+              <entry key="beforeRule" value="NERM Remove Entitlement Before Rule"/>
+              <entry key="body">
+                <value>
+                  <Map>
+                    <entry key="bodyFormData"/>
+                    <entry key="bodyFormat" value="raw"/>
+                    <entry key="jsonBody" value="{&#xD;&#xA;  &quot;user&quot;: {&#xD;&#xA;    &quot;dummyAttr&quot;: &quot;None&quot;&#xD;&#xA;  }&#xD;&#xA;}"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="contextUrl" value="/users/$getobject.nativeIdentity$"/>
+              <entry key="curlCommand"/>
+              <entry key="curlEnabled">
+                <value>
+                  <Boolean></Boolean>
+                </value>
+              </entry>
+              <entry key="customAuthUrl"/>
+              <entry key="header">
+                <value>
+                  <Map>
+                    <entry key="Accept" value="application/json"/>
+                    <entry key="Content-Type" value="application/json"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="httpMethodType" value="PATCH"/>
+              <entry key="operationType" value="Remove Entitlement"/>
+              <entry key="paginationSteps"/>
+              <entry key="pagingInitialOffset">
+                <value>
+                  <Integer>0</Integer>
+                </value>
+              </entry>
+              <entry key="pagingSize">
+                <value>
+                  <Integer>50</Integer>
+                </value>
+              </entry>
+              <entry key="parentEndpointName"/>
+              <entry key="resMappingObj">
+                <value>
+                  <Map>
+                    <entry key="avatar_url" value="avatar_url"/>
+                    <entry key="email" value="email"/>
+                    <entry key="group" value="group_strings"/>
+                    <entry key="id" value="id"/>
+                    <entry key="last_login" value="last_login"/>
+                    <entry key="locale" value="locale"/>
+                    <entry key="login" value="login"/>
+                    <entry key="name" value="name"/>
+                    <entry key="preferred_language" value="preferred_language"/>
+                    <entry key="sailpoint_identity_id" value="sailpoint_identity_id"/>
+                    <entry key="status" value="status"/>
+                    <entry key="title" value="title"/>
+                    <entry key="type" value="type"/>
+                    <entry key="uid" value="uid"/>
+                  </Map>
+                </value>
+              </entry>
+              <entry key="responseCode">
+                <value>
+                  <List>
+                    <String>201</String>
+                    <String>200</String>
+                  </List>
+                </value>
+              </entry>
+              <entry key="rootPath" value="$.user"/>
+              <entry key="sequenceNumberForEndpoint" value="9"/>
+              <entry key="uniqueNameForEndPoint" value="Remove Entitlement - Group"/>
+              <entry key="xpathNamespaces"/>
+            </Map>
+          </List>
+        </value>
+      </entry>
+      <entry key="createAccountWithEntReq">
+        <value>
+          <Boolean>true</Boolean>
+        </value>
+      </entry>
+      <entry key="enableStatus"/>
+      <entry key="encrypted" value="apiKey"/>
+      <entry key="genericWebServiceBaseUrl" value="https://rwjbh-sb.nonemployee.com/api"/>
+      <entry key="grant_type" value="CLIENT_CREDENTIALS"/>
+      <entry key="lastAggregationDate_account" value="2026-08-20T23:06:05Z"/>
+      <entry key="nativeChangeDetectionAttributeScope" value="entitlements"/>
+      <entry key="nativeChangeDetectionAttributes"/>
+      <entry key="nativeChangeDetectionEnabled">
+        <value>
+          <Boolean></Boolean>
+        </value>
+      </entry>
+      <entry key="nativeChangeDetectionOperations"/>
+      <entry key="oauth_token_info" value="{&quot;accessToken&quot;:&quot;eyJ0eXAiOiJKV1QiLCJqa3UiOiJodHRwczovL3J3amJoLXNiLmFwaS5pZGVudGl0eW5vdy5jb20vb2F1dGgvandrcyIsImFsZyI6IkVTMjU2Iiwia2lkIjoiY2I0NWUwZGUtYjg3Ni1hNTNhLTRhMmMtMGYxMDM0OThiZmI2In0.eyJ0ZW5hbnRfaWQiOiJjNWFmODM4My1kMjc2LTQ5YWQtYjZiNi0wZTZiYWYwMzk3YTQiLCJzdWIiOiI2OWI5M2YyZDRmM2I0ZGY4ODUyMGM1Yjk3MzQ3ODdkNiIsInBvZCI6InN0ZzA0LXVzZWFzdDEiLCJvcmciOiJyd2piaC1zYiIsImlkZW50aXR5X2lkIjoiMmM5MTgwODY3YTNhNTM3ZjAxN2E0M2M3ZjY1YTMxMDciLCJ1c2VyX25hbWUiOiJzbHB0LnNlcnZpY2VzIiwic3Ryb25nX2F1dGgiOnRydWUsImlzcyI6Imh0dHBzOi8vd3d3LnNhaWxwb2ludC5jb20iLCJjbGllbnRfaWQiOiI2OWI5M2YyZDRmM2I0ZGY4ODUyMGM1Yjk3MzQ3ODdkNiIsImF1dGhvcml0aWVzIjpbInNwOmlzYy1pbnRlcm5hbC1zdXBwb3J0Iiwic3A6dXNlciIsIk9SR19BRE1JTiJdLCJzdHJvbmdfYXV0aF9zdXBwb3J0ZWQiOmZhbHNlLCJzY29wZSI6WyJCZz09Il0sImV4cCI6MTc4NzMxNDE1MCwianRpIjoiZGU5YWU5ODYtOTVhOC00YjQ2LTkxNjAtODM1NzYzZWFlMDA3In0.quKUtykaoHU9G9Y2PzFuX-I-ySCr98e6DbmiuGuJrFxIQGbnaJETp1wFAzYHTMW9MVQuwpoTGm1BYiSauVDkjg&quot;,&quot;tokenType&quot;:&quot;Bearer&quot;,&quot;scope&quot;:&quot;sp:scopes:default sp:scopes:all&quot;,&quot;expiresIn&quot;:43199,&quot;expiresAt&quot;:1787314090068}"/>
+      <entry key="private_key_to_update"/>
+      <entry key="saml_assertion_url"/>
+      <entry key="saml_request_body"/>
+      <entry key="sysDescriptions">
+        <value>
+          <Map>
+            <entry key="en_US"/>
+          </Map>
+        </value>
+      </entry>
+      <entry key="templateApplication" value="Web Services"/>
+      <entry key="timeoutInSeconds"/>
+      <entry key="token_url" value="https://rwjbh-sb.api.identitynow.com/oauth/token"/>
+    </Map>
+  </Attributes>
+  <CorrelationRule>
+    <Reference class="sailpoint.object.Rule" id="c0a8018e9ff21a98819ff271f8050035" name="Rule_Correlation_NERM_User"/>
+  </CorrelationRule>
+  <CustomizationRule>
+    <Reference class="sailpoint.object.Rule" id="c0a8018e9ff217c1819ff81e3ea61888" name="NERM-Rule-Customization"/>
+  </CustomizationRule>
+  <Owner>
+    <Reference class="sailpoint.object.Identity" id="c0a8018d9b941ae6819b94ab25cf00ff" name="spadmin"/>
+  </Owner>
+  <ProvisioningForms>
+    <Form name="Create Account" objectType="account" type="Create">
+      <Attributes>
+        <Map>
+          <entry key="pageTitle" value="Create Account"/>
+        </Map>
+      </Attributes>
+      <Description>Create Account</Description>
+      <Section name="Create">
+        <Field name="name" type="string">
+          <Script>
+            <Source>identity.getAttribute("displayName");</Source>
+          </Script>
+        </Field>
+        <Field name="email" type="string">
+          <Script>
+            <Source>identity.getAttribute("email");</Source>
+          </Script>
+        </Field>
+        <Field name="type" type="string" value="NeprofileUser"/>
+        <Field displayName="login" name="login" type="string">
+          <Script>
+            <Source>identity.getName();</Source>
+          </Script>
+        </Field>
+        <Field displayName="title" name="title" type="string" value="my_user_title"/>
+        <Field name="status" type="string">
+          <Script>
+            <Source>if(identity.getAttribute("inactive")!=null &amp;&amp; "true".equals(identity.getAttribute("inactive")))
+ return "InActive";
+else
+  return "Active";
+ </Source>
+          </Script>
+        </Field>
+        <Field name="locale" type="string" value="fr-CA"/>
+        <Field name="sailpoint_identity_id" type="string">
+          <Script>
+            <Source>identity.getId();</Source>
+          </Script>
+        </Field>
+      </Section>
+    </Form>
+  </ProvisioningForms>
+  <Schemas>
+    <Schema created="1786485083424" displayAttribute="name" id="c0a8018e9ff217c1819ff2cf0d20010c" identityAttribute="id" instanceAttribute="" modified="1787270889476" nativeObjectType="user" objectType="account" significantModified="1787270889476">
+      <AttributeDefinition name="id" type="string">
+        <Description>NERM user id (native identity).</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="uid" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="type" type="string">
+        <Description>User type.</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="name" type="string">
+        <Description>Display name.</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="email" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="title" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="status" type="string">
+        <Description>Active status.</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="login" type="string">
+        <Description>Login id.</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="last_login" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="preferred_language" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="locale" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition entitlement="true" managed="true" multi="true" name="group" type="string">
+        <Description>Roles/groups the user holds (sponsor eligibility signal).</Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="avatar_url" type="string">
+        <Description></Description>
+      </AttributeDefinition>
+      <AttributeDefinition name="sailpoint_identity_id" type="string">
+        <Description>Linked ISC identity id, if any. DIAGNOSTIC/INSPECT ONLY — this is an ISC identifier, NOT a valid IIQ correlation key; do NOT correlate on it. Candidate IIQ correlation keys are login / employeeID.</Description>
+      </AttributeDefinition>
+    </Schema>
+  </Schemas>
+  <ApplicationScorecard created="1786478996188" id="c0a8018e9ff21a98819ff2722adc0044" modified="1787270889475" significantModified="1787270889475"/>
+</Application>

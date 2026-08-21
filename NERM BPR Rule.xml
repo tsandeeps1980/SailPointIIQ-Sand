@@ -1,0 +1,145 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="NERM BPR Rule" type="BeforeProvisioning">
+  <Description>
+  </Description>
+  <Signature>
+    <Inputs>
+      <Argument name="log">
+        <Description>
+          The log object associated with the SailPointContext.
+        </Description>
+      </Argument>
+      <Argument name="context">
+        <Description>
+          A sailpoint.api.SailPointContext object that can be used to query the database if necessary.
+        </Description>
+      </Argument>
+      <Argument name="plan">
+        <Description>
+          The ProvisioningPlan object on its way to the Connector.
+        </Description>
+      </Argument>
+      <Argument name="application">
+        <Description>
+          The application object that references this before/after script.
+        </Description>
+      </Argument>
+    </Inputs>
+  </Signature>
+  <Source>
+  <![CDATA[
+  import sailpoint.object.ProvisioningPlan;
+  import sailpoint.object.Identity;
+  import sailpoint.object.Link;
+  import sailpoint.object.ProvisioningPlan.AccountRequest;
+  import sailpoint.object.ProvisioningPlan.AttributeRequest;
+  import java.util.ArrayList;
+  import java.util.List;
+  import sailpoint.tools.Util;
+  import sailpoint.api.IdentityService;
+  
+  if(plan!=null)
+  {
+	  System.out.println("plan ===="+plan.toXml());
+	  Identity user = plan.getIdentity();
+	  String appName = application.getName();
+	  IdentityService identityService = new IdentityService(context);
+	 
+      for (AccountRequest accountRequest : plan.getAccountRequests(appName)) 
+      {
+        ProvisioningPlan.AccountRequest.Operation op = accountRequest.getOperation();
+		AttributeRequest groupReq = accountRequest.getAttributeRequest("group");
+					
+			System.out.println("NERM BPR : Modify Operation");
+			String source = "";
+
+			if (plan.getArguments() != null) {
+				source = (String) plan.getArguments().get("source");
+			}
+			log.debug("BPR - Source: " + source);
+
+			if ("IdentityRefresh".equalsIgnoreCase(source)) 
+			{
+			if (op != null && accountRequest.getOperation().equals(AccountRequest.Operation.Create))
+			{
+				System.out.println("NERM BPR : Create Operation");
+				AttributeRequest groupReq = accountRequest.getAttributeRequest("group");
+				AttributeRequest groupsString= accountRequest.getAttributeRequest("group_strings");
+				String groupString = "";
+				List addedGroups = new ArrayList();
+				if(groupReq != null && groupsString==null) 
+				{
+					Object groups = groupReq.getValue();
+					List groupList = new ArrayList();
+					
+					if (groups instanceof List) {
+						groupList.addAll((List) groups);
+					}
+					else if (groups instanceof String) {
+						groupList.add((String) groups);
+					}					
+
+					for (Object group : groupList) 
+					{
+						if (group != null) {
+							String groupName = group.toString();
+							 if (!addedGroups.contains(groupName)) 
+							 {
+								if (groupString.length() > 0) {
+									groupString = groupString + ",";
+								}
+								groupString = groupString + groupName;
+								addedGroups.add(groupName);
+							}
+						}
+					}	
+				}
+				if (groupString.length() > 0) {
+
+					accountRequest.add(new AttributeRequest("group_strings",ProvisioningPlan.Operation.Set,groupString));
+				}
+
+			}
+		   else if (op != null && accountRequest.getOperation().equals(AccountRequest.Operation.Modify))
+			{
+				  List lnkList = identityService.getLinks(user, application);
+				  Link link = null;
+				  List groupLinkList = new ArrayList();
+				   if(lnkList!=null && !lnkList.isEmpty()) {
+						link = (Link) lnkList.get(0);			
+					}
+				if(groupReq!=null)
+				{
+					if (ProvisioningPlan.Operation.Remove.equals(groupReq.getOperation())) {
+						log.debug("BPR - Group Remove found. " +"Changing AccountRequest Modify to Disable");
+						accountRequest.setOperation(AccountRequest.Operation.Disable);
+						accountRequest.add(new AttributeRequest("status",ProvisioningPlan.Operation.Set,"Disabled"));
+					}
+					else if (ProvisioningPlan.Operation.Add.equals(groupReq.getOperation())) 
+					{
+						if(link!=null) {
+							System.out.println("isDisabled="+link.isDisabled());
+							if(link!=null && link.isDisabled())
+							{
+								log.debug("BPR - Group Add found. " +"Changing AccountRequest operation to Enable");
+								accountRequest.setOperation(AccountRequest.Operation.Enable);
+								accountRequest.add(new AttributeRequest("status",ProvisioningPlan.Operation.Set,"Active"));
+							}
+						}
+						
+					}
+				}
+			}
+			}
+			else
+			{
+				throw new GeneralException("NERM request is not allowed.");
+			}
+	}
+	System.out.println("Exist plan ===="+plan.toXml());
+}
+]]>
+
+</Source>
+</Rule>

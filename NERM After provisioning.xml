@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="NERM After provisioning" type="AfterProvisioning">
+  <Description>An IdentityIQ server-side rule that is executed after the connector's provisioning method is called. This gives the customer the ability to customize or react to anything in the ProvisioningPlan AFTER it has been sent out to the specific applications. 
+This rule will be called for any application found in a plan that also has a configured 'afterProvisioningRule' configured.</Description>
+<ReferencedRules>
+    <Reference class="sailpoint.object.Rule" name="NERM-Rule-Common-Library"/>
+  </ReferencedRules>
+  <Signature>
+    <Inputs>
+      <Argument name="log" type="org.apache.commons.logging.Log">
+        <Description>
+          The log object associated with the SailPointContext.
+        </Description>
+      </Argument>
+      <Argument name="context" type="sailpoint.api.SailPointContext">
+        <Description>
+          A sailpoint.api.SailPointContext object that can be used to query the database if necessary.
+        </Description>
+      </Argument>
+      <Argument name="plan">
+        <Description>
+          The ProvisioningPlan object on its way to the Connector.
+        </Description>
+      </Argument>
+      <Argument name="application">
+        <Description>
+          The application object that references this before/after script.
+        </Description>
+      </Argument>
+      <Argument name="result">
+        <Description>
+          The ProvisioningResult object returned by the connectors provision method. This can be null and in many cases the connector will  not return a result and instead will annotate the plan's ProvisioningResult either at the plan or account level.        
+        </Description>
+      </Argument>
+    </Inputs>
+  </Signature>
+  <Source>  
+  <![CDATA[
+  import sailpoint.api.SailPointContext;
+  import sailpoint.object.Application;
+  import sailpoint.object.Identity;
+  import sailpoint.object.ProvisioningPlan;
+  import sailpoint.object.ProvisioningPlan.AccountRequest;
+  import sailpoint.object.ProvisioningResult;
+  
+  if(plan!=null)
+  {
+   System.out.println("NERM After provisioning : plan="+plan.toXml());
+   String user=plan.getNativeIdentity();
+   System.out.println("NERM After provisioning : user="+user);
+   String appName=application.getName();
+	for (AccountRequest accountRequest : plan.getAccountRequests(appName)) 
+	{
+		ProvisioningResult arResult=accountRequest.getResult();
+		if(arResult!=null && arResult.getStatus().equalsIgnoreCase(ProvisioningResult.STATUS_COMMITTED))
+		{
+		System.out.println("NERM After provisioning : Account Status="+arResult.getStatus());
+		if (AccountRequest.Operation.Modify.equals(accountRequest.getOperation()) || AccountRequest.Operation.Enable.equals(accountRequest.getOperation()) || AccountRequest.Operation.Disable.equals(accountRequest.getOperation())) 
+		{
+			String nativeID=accountRequest.getNativeIdentity();
+			System.out.println("NERM After provisioning : nativeID="+nativeID);
+			if(nativeID!=null)
+			{
+				String message = aggregateSingleAccount(appName,nativeID);
+				System.out.println("NERM After provisioning : Aggregation="+message);
+			}
+		}
+		}
+	}			
+}
+	 ]]>
+    </Source>
+</Rule>

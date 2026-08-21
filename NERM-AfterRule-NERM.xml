@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule language="beanshell" name="NERM-AfterRule-NERM" type="WebServiceAfterOperationRule">
+  <Description>This rule is used by the  Web Services connector to update parsed resource object 
+    and save connectorStatemap values.Create List of Objects  which will later converted to Resource object and save connectorStatemap values to the application object permanently. The returned map will hold key 'data' for resource object list and key 'connectorStateMap' for udpated attribute that need to be saved in the application.</Description>
+<ReferencedRules>
+    <Reference class="sailpoint.object.Rule" name="NERM-Rule-Common-Library"/>
+  </ReferencedRules>
+  <Signature returnType="Object">
+    <Inputs>
+      <Argument name="log">
+        <Description>
+          The log object associated with the SailPointContext.
+        </Description>
+      </Argument>
+      <Argument name="context">
+        <Description>
+          A sailpoint.api.SailPointContext object that can be used to query the database if necessary.
+        </Description>
+      </Argument>
+      <Argument name="application">
+        <Description>The application whose data file is being processed.</Description>
+      </Argument>
+      <Argument name="requestEndPoint">
+        <Description>The current request information contain header, body ,response object</Description>
+      </Argument>
+      <Argument name="processedResponseObject">
+        <Description>Response Object processed by the Web services connector</Description>
+      </Argument>
+      <Argument name="rawResponseObject">
+        <Description>Response Object returned from the end system</Description>
+      </Argument>
+      <Argument name="restClient">
+        <Description>REST Client Object</Description>
+      </Argument>
+    </Inputs>
+    <Returns>
+      <Argument name="Map which contains updated Account/Group List and connectorStateMap">
+        <Description>Update information Map which contains parsed list of accounts/groups and connectorStateMap</Description>
+      </Argument>
+    </Returns>
+  </Signature>
+  <Source><![CDATA[
+
+  import sailpoint.connector.webservices.EndPoint;
+  import sailpoint.object.ProvisioningPlan;
+  import sailpoint.tools.Util;
+  import sailpoint.object.Application;
+  import sailpoint.tools.GeneralException;
+
+  String id = "982092c3-ac83-4470-84d6-0fa0c6617d86";
+  System.out.println("id: "+ id);
+  String appName=application.getName();
+
+    if(rawResponseObject != null){
+      String response = rawResponseObject.toString();
+	  System.out.println("NERM AfterRule rawResponseObject: "+ rawResponseObject);
+      System.out.println("NERM AfterRule processedResponseObject: "+ processedResponseObject);
+	  System.out.println("NERM AfterRule requestEndPoint: "+ requestEndPoint);
+	   System.out.println("NERM AfterRule restClient: "+ restClient);
+
+      if(Util.isNullOrEmpty(response)){
+        System.out.println("NERM AfterRule Provisioning Failure, with error : " +response);
+        String exception = "NERM Provisioning Failure with error: " +response;
+        throw new GeneralException(exception);
+      }
+      else{
+        System.out.println("NERM AfterRule Provisioning success");
+        if(Util.isNotNullOrEmpty(id)) {
+          try {
+            String message = aggregateSingleAccount(appName,id);
+				System.out.println("NERM After provisioning : Aggregation="+message);
+          } catch (Exception e) {
+            handleErrors("Error in NERM after operation rule, targetedAggregation: ", e);
+          }
+        }
+      }
+    }
+    else{
+      System.out.println("NERM AfterRule rawResponseObject is null");
+      // Explicitly throwing the exception for marking provisioning as failed
+      throw new GeneralException("NERM Response Object is null");
+    }
+  System.out.println("Exit from NERM AfterRule ");
+
+  ]]></Source>
+</Rule>
