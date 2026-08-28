@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE TaskDefinition PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<TaskDefinition executor="sailpoint.task.RuleExecutor" name="PeopleSoft HR to NERM Custom Profile Sync" resultAction="Rename" subType="task_item_type_generic" type="Generic">
+  <Attributes>
+    <Map>
+      <entry key="Disabled" value="false"/>
+      <entry key="TaskDefinition.runLengthAverage" value="5"/>
+      <entry key="TaskDefinition.runLengthTotal" value="93"/>
+      <entry key="TaskDefinition.runs" value="17"/>
+      <entry key="TaskSchedule.host"/>
+      <entry key="createThreshold" value="20"/>
+      <entry key="customDepartmentProfileTypeId" value="35310bc8-1e63-444e-9561-01e95e53be66"/>
+      <entry key="customJobTitleProfileTypeId" value="21b773e8-37db-45df-b261-21d38e4824bd"/>
+      <entry key="customLocationProfileTypeId" value="a9263206-7148-445c-89e1-7551a5610c68"/>
+      <entry key="deleteThreshold" value="1"/>
+      <entry key="enableCreate" value="true"/>
+      <entry key="enableDelete" value="false"/>
+      <entry key="nermApplicationName" value="NERM - User"/>
+      <entry key="peopleSoftApplicationName" value="CSVSource"/>
+      <entry key="ruleName" value="PeopleSoft HR to NERM Custom Profile Sync Rule"/>
+      <entry key="syncDepartment" value="true"/>
+      <entry key="syncJobTitle" value="true"/>
+      <entry key="syncLocation" value="true"/>
+      <entry key="taskCompletionEmailNotify" value="Failure"/>
+      <entry key="taskCompletionEmailRecipients"/>
+      <entry key="taskCompletionEmailTemplate" value="Task Status"/>
+    </Map>
+  </Attributes>
+  <Description>Synchronizes Job Title, Department and Location profiles from PeopleSoft - HR aggregated Link data to NERM custom Profile Types. Creates profiles that exist in PeopleSoft but not NERM and deletes profiles that exist in NERM but not PeopleSoft based on task configuration.</Description>
+  <Parent>
+    <Reference class="sailpoint.object.TaskDefinition"  name="Run Rule"/>
+  </Parent>
+  <Signature>
+    <Inputs>
+      <Argument helpKey="PeopleSoft HR Application name in IdentityIQ." name="peopleSoftApplicationName" required="true" type="string">
+        <Prompt>PeopleSoft Application Name</Prompt>
+      </Argument>
+      <Argument helpKey="NERM Application name in IdentityIQ." name="nermApplicationName" required="true" type="string">
+        <Prompt>NERM Application Name</Prompt>
+      </Argument>
+      <Argument helpKey="help_task_run_rule_rule" name="ruleName" required="true" type="Rule">
+        <Prompt>label_rule</Prompt>
+      </Argument>
+      <Argument helpKey="Enable or disable this task." name="Disabled" required="true" type="boolean">
+        <Prompt>Disabled</Prompt>
+      </Argument>
+      <Argument helpKey="Enable synchronization of Job Title profiles." name="syncJobTitle" required="true" type="boolean">
+        <Prompt>Sync Job Title</Prompt>
+      </Argument>
+      <Argument helpKey="Enable synchronization of Department profiles." name="syncDepartment" required="true" type="boolean">
+        <Prompt>Sync Department</Prompt>
+      </Argument>
+      <Argument helpKey="Enable synchronization of Location profiles." name="syncLocation" required="true" type="boolean">
+        <Prompt>Sync Location</Prompt>
+      </Argument>
+      <Argument helpKey="Create missing NERM profiles." name="enableCreate" required="true" type="boolean">
+        <Prompt>Enable Create</Prompt>
+      </Argument>
+      <Argument helpKey="Delete NERM profiles that no longer exist in PeopleSoft." name="enableDelete" required="true" type="boolean">
+        <Prompt>Enable Delete</Prompt>
+      </Argument>
+      <Argument helpKey="NERM custom Job Title Profile Type ID." name="customJobTitleProfileTypeId" required="true" type="string">
+        <Prompt>Job Title Profile Type ID</Prompt>
+      </Argument>
+      <Argument helpKey="NERM custom Department Profile Type ID." name="customDepartmentProfileTypeId" required="true" type="string">
+        <Prompt>Department Profile Type ID</Prompt>
+      </Argument>
+      <Argument helpKey="NERM custom Location Profile Type ID." name="customLocationProfileTypeId" required="true" type="string">
+        <Prompt>Location Profile Type ID</Prompt>
+      </Argument>
+      <Argument helpKey="Maximum number of NERM profiles allowed to be created in one synchronization." name="createThreshold" required="true" type="int">
+        <Prompt>Create Threshold</Prompt>
+      </Argument>
+      <Argument helpKey="Maximum number of NERM profiles allowed to be deleted in one synchronization." name="deleteThreshold" required="true" type="int">
+        <Prompt>Delete Threshold</Prompt>
+      </Argument>
+    </Inputs>
+  </Signature>
+</TaskDefinition>
