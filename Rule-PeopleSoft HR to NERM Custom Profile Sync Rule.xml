@@ -1,0 +1,815 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule created="1787949360141" id="0a169170a03a1ccf81a04a16240d5104" language="beanshell" modified="1787950521076" name="RWJBH-Rule-PeopleSoft HR to NERM Custom Profile Sync Rule" significantModified="1787950521076">
+  <Description>Synchronizes unique Job Title, Department and Location from PeopleSoft HR Links to NERM custom Profile Types.</Description>
+  <Signature returnType="java.util.Map">
+    <Inputs>
+      <Argument name="context"/>
+      <Argument name="taskResult"/>
+    </Inputs>
+    <Returns>
+      <Argument name="result"/>
+    </Returns>
+  </Signature>
+  <Source>
+import sailpoint.object.Application;
+import sailpoint.object.Link;
+import sailpoint.object.QueryOptions;
+import sailpoint.object.Filter;
+import sailpoint.object.TaskDefinition;
+import sailpoint.object.TaskResult;
+import sailpoint.tools.GeneralException;
+import sailpoint.tools.Util;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.net.URL;
+import java.net.HttpURLConnection;
+import java.net.URLEncoder;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import sailpoint.tools.Message;
+import sailpoint.tools.Message.Type;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
+Log logger = LogFactory.getLog("rwjbh.rule.NERMProfileSync");
+
+String NERM_BASE_URL_KEY = "genericWebServiceBaseUrl";
+String NERM_CLIENT_ID_KEY = "client_id";
+String NERM_CLIENT_SECRET_KEY = "client_secret";
+
+String PS_JOB_CODE = "JOBCODE";
+String PS_JOB_TITLE = "JOBTITLE";
+String PS_DEPARTMENT_CODE = "DEPTID";
+String PS_DEPARTMENT_NAME = "DEPTNAME";
+String PS_LOCATION_CODE = "LOCATION";
+String PS_LOCATION_NAME = "LOCATION_DESCR";
+
+String NERM_JOB_CODE = "nerm_core_job_job_code";
+String NERM_JOB_TITLE_NAME = "rwjbh_job_title_name";
+String NERM_JOB_TITLE_DISPLAY_NAME = "job_title_displayname";
+
+String NERM_COST_CENTER = "rwjbh_cost_center";
+String NERM_DEPARTMENT_NAME = "rwjbh_department_name";
+String NERM_DEPARTMENT_DISPLAY_NAME = "department_display_name_ne_attribute";
+
+String NERM_LOCATION_CODE = "rwjbh_location_code";
+String NERM_LOCATION_NAME = "rwjbh_location_name";
+String NERM_LOCATION_DISPLAY_NAME = "location_display_name_ne_attribute";
+
+String nermBaseUrl = "";
+String nermTokenUrl = "";
+String nermClientId = "";
+String nermClientSecret = "";
+String nermAccessToken = "";
+
+/*
+ * Method: getApplicationAttribute
+ * comments:
+ * Gets the first populated Application attribute
+ */
+String getApplicationAttribute(Application application, String[] keys) {
+    if (application == null || keys == null) {
+        return "";
+    }
+    for (int i = 0; i &lt; keys.length; i++) {
+        String value = getString(application.getAttributeValue(keys[i]));
+        if (!Util.isNullOrEmpty(value)) {
+		if (logger.isDebugEnabled()) { 
+            logger.debug("Using NERM Application attribute = " + keys[i]);
+			}
+            return value;
+        }
+    }
+    return "";
+}
+/*
+ * Method: loadNermConfiguration
+ * comments:
+ * Loads NERM Base URL, OAuth endpoint, Client ID and Client Secret directly from the NERM Application.
+ */
+void loadNermConfiguration(String nermApplicationName) throws Exception {
+    Application nermApplication = context.getObjectByName(Application.class, nermApplicationName);
+    if (nermApplication == null) {
+        throw new GeneralException("NERM Application not found: " + nermApplicationName);
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM Application found = " + nermApplication.getName());
+    logger.debug("NERM Application ID = " + nermApplication.getId());
+	}
+    nermBaseUrl = getString(nermApplication.getAttributeValue(NERM_BASE_URL_KEY));
+    nermClientId = getString(nermApplication.getAttributeValue(NERM_CLIENT_ID_KEY));
+    nermClientSecret = getString(nermApplication.getAttributeValue(NERM_CLIENT_SECRET_KEY));
+    String[] tokenUrlKeys = {
+        "token_url", "tokenUrl", "oauthTokenUrl", "oauth_token_url" };
+    nermTokenUrl = getApplicationAttribute(nermApplication, tokenUrlKeys);
+    if (Util.isNullOrEmpty(nermBaseUrl)) {
+        throw new GeneralException("NERM Base URL is missing from Application " + nermApplicationName + ". Expected key = " + NERM_BASE_URL_KEY);
+    }
+    if (Util.isNullOrEmpty(nermClientId)) {
+        throw new GeneralException("NERM Client ID is missing from Application " + nermApplicationName + ". Expected key = " + NERM_CLIENT_ID_KEY);
+    }
+    if (Util.isNullOrEmpty(nermClientSecret)) {
+        throw new GeneralException("NERM Client Secret is missing from Application " + nermApplicationName + ". Expected key = " + NERM_CLIENT_SECRET_KEY);
+    }
+    if (Util.isNullOrEmpty(nermTokenUrl)) {
+        throw new GeneralException("NERM OAuth Token URL is missing from Application " + nermApplicationName + ". Checked token_url, tokenUrl, oauthTokenUrl and oauth_token_url.");
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM Base URL = " + nermBaseUrl);
+    logger.debug("NERM Token URL = " + nermTokenUrl);
+    logger.debug("NERM Client ID configured = " + !Util.isNullOrEmpty(nermClientId));
+    logger.debug("NERM Client Secret configured = " + !Util.isNullOrEmpty(nermClientSecret));
+	}
+}
+/*
+ * Method: generateNermAccessToken
+ * comments:
+ * Authenticates to NERM using Client ID and Client Secret obtained from the NERM Application and obtains a fresh token.
+ */
+void generateNermAccessToken() throws Exception {
+if (logger.isDebugEnabled()) { 
+    logger.debug("Requesting NERM access token using Client ID + Client Secret.");
+	}
+    URL url = new URL(nermTokenUrl);
+    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+    connection.setRequestMethod("POST");
+    connection.setConnectTimeout(30000);
+    connection.setReadTimeout(60000);
+    connection.setDoOutput(true);
+    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+    connection.setRequestProperty("Accept", "application/json");
+    String requestBody = "grant_type=client_credentials" + "&amp;client_id=" + URLEncoder.encode(nermClientId, "UTF-8") + "&amp;client_secret=" + URLEncoder.encode(context.decrypt(nermClientSecret), "UTF-8");
+    OutputStream output = connection.getOutputStream();
+    output.write(requestBody.getBytes("UTF-8"));
+    output.flush();
+    output.close();
+    int responseCode = connection.getResponseCode();
+    BufferedReader reader = null;
+    if (responseCode >= 200 &amp;&amp; responseCode &lt; 300) {
+        if (connection.getInputStream() != null) {
+            reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+        }
+    } else {
+        if (connection.getErrorStream() != null) {
+            reader = new BufferedReader(new InputStreamReader(connection.getErrorStream(), "UTF-8"));
+        }
+    }
+    StringBuffer response = new StringBuffer();
+    if (reader != null) {
+        String line = null;
+        while ((line = reader.readLine()) != null) {
+            response.append(line);
+        }
+        reader.close();
+    }
+    connection.disconnect();
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM OAuth Response Code = " + responseCode);
+	}
+    if (responseCode &lt; 200 || responseCode >= 300) {
+        throw new GeneralException("NERM OAuth authentication failed." + " HTTP=" + responseCode + " Response=" + response.toString());
+    }
+    JSONObject tokenResponse = new JSONObject(response.toString());
+    nermAccessToken = getString(tokenResponse.opt("access_token"));
+    if (Util.isNullOrEmpty(nermAccessToken)) {
+        nermAccessToken = getString(tokenResponse.opt("accessToken"));
+    }
+    if (Util.isNullOrEmpty(nermAccessToken)) {
+        throw new GeneralException("NERM OAuth response does not contain access_token/accessToken.");
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM authentication successful. Fresh access token obtained.");
+	}
+}
+/*
+ * Method: getPeopleLinks
+ * comments:
+ * Queries spt_link through the IIQ object for the selected PeopleSoft Application.
+ */
+Iterator getPeopleLinks(Application application) throws GeneralException {
+    QueryOptions qo = new QueryOptions();
+    qo.addFilter(Filter.eq("application.id", application.getId()));
+    return context.search(Link.class, qo);
+}
+/*
+ * Method: loadPeopleSoftJobTitles
+ * comments:
+ * Gets unique Job Title records from PeopleSoft Links.
+ * JOBCODE is the unique key.
+ */
+Map loadPeopleSoftJobTitles(Application application) throws Exception {
+    Map jobTitles = new HashMap();
+    Iterator iterator = getPeopleLinks(application);
+    try {
+        while (iterator.hasNext()) {
+            Link link = (Link) iterator.next();
+            String jobCode = getString(link.getAttribute(PS_JOB_CODE));
+            String jobTitle = getString(link.getAttribute(PS_JOB_TITLE));
+            if (Util.isNullOrEmpty(jobCode)) {
+                continue;
+            }
+            if (Util.isNullOrEmpty(jobTitle)) {
+			if (logger.isDebugEnabled()) { 
+                logger.debug("WARNING: Skipping Job Code " + jobCode + " because JOBTITLE is empty.");
+				}
+                continue;
+            }
+            Map record = new HashMap();
+            record.put(NERM_JOB_CODE, jobCode);
+            record.put(NERM_JOB_TITLE_NAME, jobTitle);
+            record.put(NERM_JOB_TITLE_DISPLAY_NAME, jobTitle + " - " + jobCode);
+            jobTitles.put(jobCode, record);
+        }
+    } finally {
+        Util.flushIterator(iterator);
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("PeopleSoft Unique Job Titles = " + jobTitles.size());
+	}
+    return jobTitles;
+}
+/*
+ * Method: loadPeopleSoftDepartments
+ * comments:
+ * Gets unique Department records from PeopleSoft Links.
+ * DEPTID is the unique key.
+ */
+Map loadPeopleSoftDepartments(Application application) throws Exception {
+    Map departments = new HashMap();
+    Iterator iterator = getPeopleLinks(application);
+    try {
+        while (iterator.hasNext()) {
+            Link link = (Link) iterator.next();
+            String departmentCode = getString(link.getAttribute(PS_DEPARTMENT_CODE));
+            String departmentName = getString(link.getAttribute(PS_DEPARTMENT_NAME));
+            if (Util.isNullOrEmpty(departmentCode)) {
+                continue;
+            }
+            if (Util.isNullOrEmpty(departmentName)) {
+			if (logger.isDebugEnabled()) { 
+                logger.debug("WARNING: Skipping Department " + departmentCode + " because DEPTNAME is empty.");
+				}
+                continue;
+            }
+            Map record = new HashMap();
+            record.put(NERM_COST_CENTER, departmentCode);
+            record.put(NERM_DEPARTMENT_NAME, departmentName);
+            record.put(NERM_DEPARTMENT_DISPLAY_NAME, departmentName + " - " + departmentCode);
+            departments.put(departmentCode, record);
+        }
+    } finally {
+        Util.flushIterator(iterator);
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("PeopleSoft Unique Departments = " + departments.size());
+	}
+    return departments;
+}
+/*
+ * Method: loadPeopleSoftLocations
+ * comments:
+ * Gets unique Location records from PeopleSoft Links.
+ * LOCATION is the unique key.
+ */
+Map loadPeopleSoftLocations(Application application) throws Exception {
+    Map locations = new HashMap();
+    Iterator iterator = getPeopleLinks(application);
+    try {
+        while (iterator.hasNext()) {
+            Link link = (Link) iterator.next();
+            String locationCode = getString(link.getAttribute(PS_LOCATION_CODE));
+            String locationName = getString(link.getAttribute(PS_LOCATION_NAME));
+            if (Util.isNullOrEmpty(locationCode)) {
+                continue;
+            }
+            if (Util.isNullOrEmpty(locationName)) {
+			if (logger.isDebugEnabled()) { 
+                logger.debug("WARNING: Skipping Location " + locationCode + " because LOCATION_DESCR is empty.");
+				}
+                continue;
+            }
+            Map record = new HashMap();
+            record.put(NERM_LOCATION_CODE, locationCode);
+            record.put(NERM_LOCATION_NAME, locationName);
+            record.put(NERM_LOCATION_DISPLAY_NAME, locationName + " - " + locationCode);
+            locations.put(locationCode, record);
+        }
+    } finally {
+        Util.flushIterator(iterator);
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("PeopleSoft Unique Locations = " + locations.size());
+	}
+    return locations;
+}
+/*
+ * Method: callNerm
+ * comments:
+ * Executes authenticated NERM REST API calls
+ */
+String callNerm(String method, String endpoint, String body) throws Exception {
+    if (Util.isNullOrEmpty(nermBaseUrl)) {
+        throw new GeneralException("NERM Base URL is empty.");
+    }
+    if (Util.isNullOrEmpty(nermAccessToken)) {
+        throw new GeneralException("NERM Access Token is empty.");
+    }
+    String baseUrl = nermBaseUrl;
+    if (baseUrl.endsWith("/") &amp;&amp; endpoint.startsWith("/")) {
+        baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+    }
+    String urlString = baseUrl + endpoint;
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM API Request = " + method + " " + urlString);
+	}
+    URL url = new URL(urlString);
+    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+    connection.setRequestMethod(method);
+    connection.setConnectTimeout(30000);
+    connection.setReadTimeout(60000);
+    connection.setRequestProperty("Authorization", "Bearer " + nermAccessToken);
+    connection.setRequestProperty("Accept", "application/json");
+    connection.setRequestProperty("Content-Type", "application/json");
+    if (body != null &amp;&amp; body.length() > 0) {
+        connection.setDoOutput(true);
+        OutputStream output = connection.getOutputStream();
+        output.write(body.getBytes("UTF-8"));
+        output.flush();
+        output.close();
+    }
+    int responseCode = connection.getResponseCode();
+    BufferedReader reader = null;
+    if (responseCode >= 200 &amp;&amp; responseCode &lt; 300) {
+        if (connection.getInputStream() != null) {
+            reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+        }
+    } else {
+        if (connection.getErrorStream() != null) {
+            reader = new BufferedReader(new InputStreamReader(connection.getErrorStream(), "UTF-8"));
+        }
+    }
+    StringBuffer response = new StringBuffer();
+    if (reader != null) {
+        String line = null;
+        while ((line = reader.readLine()) != null) {
+            response.append(line);
+        }
+        reader.close();
+    }
+    connection.disconnect();
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM Response Code = " + responseCode);
+	}
+    if (responseCode &lt; 200 || responseCode >= 300) {
+        throw new GeneralException("NERM API failed." + " Method=" + method + " Endpoint=" + endpoint + " HTTP=" + responseCode + " Response=" + response.toString());
+    }
+    return response.toString();
+}
+/*
+ * Method: jsonAttributesToMap
+ * comments:
+ * Converts NERM profile attributes JSON into a Map.
+ */
+Map jsonAttributesToMap(JSONObject jsonAttributes) {
+    Map result = new HashMap();
+    if (jsonAttributes == null) {
+        return result;
+    }
+    Iterator keys = jsonAttributes.keys();
+    while (keys.hasNext()) {
+        String key = (String) keys.next();
+        Object value = jsonAttributes.opt(key);
+        if (value != null &amp;&amp; value != JSONObject.NULL) {
+            result.put(key, value.toString());
+        }
+    }
+    return result;
+}
+/*
+ * Method: loadNermProfiles
+ * comments:
+ * Loads existing NERM profiles for the supplied custom Profile Type.
+ */
+/*
+ * Method: loadNermProfiles
+ * Purpose:
+ * Loads all NERM profiles for the supplied profile type.
+ * Uses limit/offset pagination so profiles beyond 500 are also retrieved.
+ */
+Map loadNermProfiles(String customProfileTypeId, String matchingAttribute) throws Exception {
+    Map profiles = new HashMap();
+    int limit = 200;
+    int offset = 0;
+    int totalRetrieved = 0;
+    while (true) {
+        String endpoint = "/profiles" + "?profile_type_id=" + URLEncoder.encode(customProfileTypeId, "UTF-8") + "&amp;limit=" + limit + "&amp;offset=" + offset;
+		if (logger.isDebugEnabled()) { 
+        logger.debug("Loading NERM profiles. Limit=" + limit + " Offset=" + offset);
+		}
+        String response = callNerm("GET", endpoint, null);
+        if (Util.isNullOrEmpty(response)) {
+		if (logger.isDebugEnabled()) { 
+            logger.debug("WARNING: Empty NERM response. Offset=" + offset);
+			}
+            break;
+        }
+        JSONObject root = new JSONObject(response);
+        JSONArray profileArray = root.optJSONArray("profiles");
+        if (profileArray == null) {
+		if (logger.isDebugEnabled()) { 
+            logger.debug("WARNING: NERM response does not contain profiles array. Offset=" + offset);
+			}
+            break;
+        }
+        int returnedCount = profileArray.length();
+		if (logger.isDebugEnabled()) { 
+        logger.debug("NERM profiles returned for this page = " + returnedCount);
+		}
+        if (returnedCount == 0) {
+            break;
+        }
+        for (int i = 0; i &lt; profileArray.length(); i++) {
+            JSONObject profile = profileArray.getJSONObject(i);
+            String profileId = getString(profile.opt("id"));
+            JSONObject jsonAttributes = profile.optJSONObject("attributes");
+            if (jsonAttributes == null) {
+                continue;
+            }
+            String matchingValue = getString(jsonAttributes.opt(matchingAttribute));
+            if (Util.isNullOrEmpty(matchingValue)) {
+                continue;
+            }
+            Map record = jsonAttributesToMap(jsonAttributes);
+            record.put("_profileId", profileId);
+            profiles.put(matchingValue, record);
+        }
+        totalRetrieved = totalRetrieved + returnedCount;
+		if (logger.isDebugEnabled()) { 
+        logger.debug("NERM profiles retrieved so far = " + totalRetrieved);
+		}
+        if (returnedCount &lt; limit) {
+            break;
+        }
+        offset = offset + limit;
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("NERM Profile Type " + customProfileTypeId + " Total Retrieved = " + totalRetrieved);
+    logger.debug("NERM Profile Type " + customProfileTypeId + " Unique Profiles = " + profiles.size());
+	}
+    return profiles;
+}
+/*
+ * Method: getProfileDisplayName
+ * comments:
+ * Returns the appropriate profile display name.
+ */
+String getProfileDisplayName(String typeName, Map record) {
+    if ("Job Title".equals(typeName)) {
+        return getString(record.get(NERM_JOB_TITLE_DISPLAY_NAME));
+    }
+    if ("Department".equals(typeName)) {
+        return getString(record.get(NERM_DEPARTMENT_DISPLAY_NAME));
+    }
+    if ("Location".equals(typeName)) {
+        return getString(record.get(NERM_LOCATION_DISPLAY_NAME));
+    }
+    return "";
+}
+
+/*
+ * Method: createNermProfile
+ * comments:
+ * Creates a missing NERM custom profile.
+ */
+void createNermProfile(String customProfileTypeId, String profileName, Map record) throws Exception {
+    JSONObject jsonAttributes = new JSONObject();
+    Iterator keys = record.keySet().iterator();
+    while (keys.hasNext()) {
+        String key = (String) keys.next();
+        if (!key.startsWith("_")) {
+            jsonAttributes.put(key, record.get(key));
+        }
+    }
+    JSONObject profile = new JSONObject();
+    profile.put("profile_type_id", customProfileTypeId);
+    profile.put("status", "Active");
+    profile.put("name", profileName);
+    profile.put("id_proofing_status", "pass");
+    profile.put("archived", false);
+    profile.put("attributes", jsonAttributes);
+    JSONArray profiles = new JSONArray();
+    profiles.put(profile);
+    JSONObject request = new JSONObject();
+    request.put("profiles", profiles);
+	if (logger.isDebugEnabled()) { 
+    logger.debug("Creating NERM Profile = " + profileName);
+    logger.debug("Profile Type ID = " + customProfileTypeId);
+    logger.debug("Profile Attributes = " + jsonAttributes.toString());
+    logger.debug("NERM CREATE REQUEST BODY = " + request.toString());
+	}
+    callNerm("POST", "/profiles", request.toString());
+}
+
+/*
+ * Method: deleteNermProfile
+ * comments:
+ * Deletes a NERM profile that no longer exists in PeopleSoft.
+ */
+void deleteNermProfile(String profileId) throws Exception {
+    if (Util.isNullOrEmpty(profileId)) {
+        throw new GeneralException("Cannot delete NERM Profile because Profile ID is empty.");
+    }
+	if (logger.isDebugEnabled()) { 
+    logger.debug("Deleting NERM Profile ID = " + profileId);
+	}
+    callNerm("DELETE", "/profiles/" + URLEncoder.encode(profileId, "UTF-8"), null);
+}
+/*
+ * Method: reconcile
+ * comments:
+ * PeopleSoft exists, NERM missing = CREATE.
+ * PeopleSoft exists, NERM exists = NO ACTION.
+ * PeopleSoft missing, NERM exists = DELETE.
+ */
+Map reconcile(String typeName, Map peopleSoftRecords, Map nermRecords, String customProfileTypeId, boolean createEnabled, boolean deleteEnabled, int createThreshold, int deleteThreshold) throws Exception {
+    int createProfiles = 0;
+    int created = 0;
+    int existing = 0;
+    int deleteProfiles = 0;
+    int deleted = 0;
+    boolean createThresholdExceeded = false;
+    boolean deleteThresholdExceeded = false;
+    /*
+     * PHASE 1:
+     * Count CREATE candidates and existing profiles before making changes.
+     */
+    Iterator psCountKeys = peopleSoftRecords.keySet().iterator();
+    while (psCountKeys.hasNext()) {
+        String key = (String) psCountKeys.next();
+        if (!nermRecords.containsKey(key)) {
+            createProfiles++;
+			if (logger.isDebugEnabled()) { 
+            logger.debug("CREATE CANDIDATE [" + typeName + "] Key=" + key);
+			}
+        } else {
+            existing++;
+        }
+    }
+
+    if (peopleSoftRecords.size() == 0) {
+	if (logger.isDebugEnabled()) { 
+        logger.debug("DELETE BLOCKED [" + typeName + "] because PeopleSoft count is ZERO.");
+		}
+    } else {
+        Iterator nermCountKeys = nermRecords.keySet().iterator();
+        while (nermCountKeys.hasNext()) {
+            String key = (String) nermCountKeys.next();
+            if (!peopleSoftRecords.containsKey(key)) {
+                deleteProfiles++;
+                Map nermRecord = (Map) nermRecords.get(key);
+                String profileId = getString(nermRecord.get("_profileId"));
+				if (logger.isDebugEnabled()) { 
+                logger.debug("DELETE CANDIDATE [" + typeName + "] Key=" + key + " ProfileId=" + profileId);
+				}
+            }
+        }
+    }
+
+    if (createThreshold >= 0 &amp;&amp; createProfiles > createThreshold) {
+        createThresholdExceeded = true;
+		if (logger.isDebugEnabled()) { 
+        logger.debug("CREATE THRESHOLD EXCEEDED [" + typeName + "] Candidates=" + createProfiles + " Threshold=" + createThreshold);
+        logger.debug("CREATE BLOCKED [" + typeName + "] - No profiles will be created.");
+		}
+    }
+
+    if (deleteThreshold >= 0 &amp;&amp; deleteProfiles > deleteThreshold) {
+        deleteThresholdExceeded = true;
+		if (logger.isDebugEnabled()) { 
+        logger.debug("DELETE THRESHOLD EXCEEDED [" + typeName + "] Candidates=" + deleteProfiles + " Threshold=" + deleteThreshold);
+        logger.debug("DELETE BLOCKED [" + typeName + "] - No profiles will be deleted.");
+		}
+    }
+
+    if (createEnabled &amp;&amp; !createThresholdExceeded) {
+        Iterator psCreateKeys = peopleSoftRecords.keySet().iterator();
+        while (psCreateKeys.hasNext()) {
+            String key = (String) psCreateKeys.next();
+            if (!nermRecords.containsKey(key)) {
+                Map psRecord = (Map) peopleSoftRecords.get(key);
+                String profileName = getProfileDisplayName(typeName, psRecord);
+				if (logger.isDebugEnabled()) { 
+                logger.debug("CREATING [" + typeName + "] Key=" + key);
+				}
+                createNermProfile(customProfileTypeId, profileName, psRecord);
+                created++;
+            }
+        }
+    } else if (!createEnabled) {
+	if (logger.isDebugEnabled()) { 
+        logger.debug("CREATE DISABLED [" + typeName + "] by TaskDefinition.");
+		}
+    }
+
+    if (peopleSoftRecords.size() > 0 &amp;&amp; deleteEnabled &amp;&amp; !deleteThresholdExceeded) {
+        Iterator nermDeleteKeys = nermRecords.keySet().iterator();
+        while (nermDeleteKeys.hasNext()) {
+            String key = (String) nermDeleteKeys.next();
+            if (!peopleSoftRecords.containsKey(key)) {
+                Map nermRecord = (Map) nermRecords.get(key);
+                String profileId = getString(nermRecord.get("_profileId"));
+				if (logger.isDebugEnabled()) { 
+                logger.debug("DELETING [" + typeName + "] Key=" + key + " ProfileId=" + profileId);
+				}
+                deleteNermProfile(profileId);
+                deleted++;
+            }
+        }
+    } else if (!deleteEnabled) {
+	if (logger.isDebugEnabled()) { 
+        logger.debug("DELETE DISABLED [" + typeName + "] by TaskDefinition.");
+		}
+    }
+
+    Map summary = new HashMap();
+    summary.put("peopleCount", new Integer(peopleSoftRecords.size()));
+    summary.put("nermCount", new Integer(nermRecords.size()));
+    summary.put("createProfiles", new Integer(createProfiles));
+    summary.put("created", new Integer(created));
+    summary.put("existingMatch", new Integer(existing));
+    summary.put("createThreshold", new Integer(createThreshold));
+    summary.put("createThresholdExceeded", Boolean.valueOf(createThresholdExceeded));
+    summary.put("deleteProfiles", new Integer(deleteProfiles));
+    summary.put("deleted", new Integer(deleted));
+    summary.put("deleteThreshold", new Integer(deleteThreshold));
+    summary.put("deleteThresholdExceeded", Boolean.valueOf(deleteThresholdExceeded));
+	if (logger.isDebugEnabled()) { 
+    logger.debug("SUMMARY [" + typeName + "] = " + summary);
+	}
+    return summary;
+}
+
+/*
+ * Method: getString
+ * comments:
+ * Safely converts an Object to a trimmed String.
+ */
+String getString(Object value) {
+    if (value == null) {
+        return "";
+    }
+    return value.toString().trim();
+}
+/*
+ * Method: getInt
+ * comments:
+ * Safely converts a TaskDefinition argument to an integer.
+ */
+int getInt(Object value, int defaultValue) {
+    if (value == null) {
+        return defaultValue;
+    }
+    String stringValue = value.toString().trim();
+    if (stringValue.length() == 0) {
+        return defaultValue;
+    }
+    try {
+        return Integer.parseInt(stringValue);
+    } catch (Exception e) {
+        return defaultValue;
+    }
+}
+
+/*
+ * MAIN Code Start
+ */
+ if (logger.isDebugEnabled()) { 
+logger.debug("*************************************************");
+logger.debug("PeopleSoft -> NERM Custom Profile Sync START");
+logger.debug("*************************************************");
+}
+if (taskResult == null) {
+    throw new GeneralException("TaskResult is null.");
+}
+TaskDefinition taskDef = taskResult.getDefinition();
+if (taskDef == null) {
+    throw new GeneralException("TaskDefinition is null.");
+}
+Map attributes = taskDef.getArguments();
+if (attributes == null) {
+    throw new GeneralException("TaskDefinition arguments are null.");
+}
+
+String peopleSoftApplicationName = getString(attributes.get("peopleSoftApplicationName"));
+String nermApplicationName = getString(attributes.get("nermApplicationName"));
+
+boolean doJobTitle = Boolean.parseBoolean(getString(attributes.get("syncJobTitle")));
+boolean doDepartment = Boolean.parseBoolean(getString(attributes.get("syncDepartment")));
+boolean doLocation = Boolean.parseBoolean(getString(attributes.get("syncLocation")));
+
+boolean createEnabled = Boolean.parseBoolean(getString(attributes.get("enableCreate")));
+boolean deleteEnabled = Boolean.parseBoolean(getString(attributes.get("enableDelete")));
+
+int createThreshold = getInt(attributes.get("createThreshold"), 20);
+int deleteThreshold = getInt(attributes.get("deleteThreshold"), 20);
+if (logger.isDebugEnabled()) { 
+logger.debug("Create Threshold = " + createThreshold);
+logger.debug("Delete Threshold = " + deleteThreshold);
+}
+String customJobTitleProfileTypeId = getString(attributes.get("customJobTitleProfileTypeId"));
+String customDepartmentProfileTypeId = getString(attributes.get("customDepartmentProfileTypeId"));
+String customLocationProfileTypeId = getString(attributes.get("customLocationProfileTypeId"));
+if (logger.isDebugEnabled()) { 
+logger.debug("PeopleSoft Application = " + peopleSoftApplicationName);
+logger.debug("NERM Application = " + nermApplicationName);
+logger.debug("Sync Job Title = " + doJobTitle);
+logger.debug("Sync Department = " + doDepartment);
+logger.debug("Sync Location = " + doLocation);
+logger.debug("Enable Create = " + createEnabled);
+logger.debug("Enable Delete = " + deleteEnabled);
+}
+
+if (Util.isNullOrEmpty(peopleSoftApplicationName)) {
+    throw new GeneralException("peopleSoftApplicationName is required.");
+}
+if (Util.isNullOrEmpty(nermApplicationName)) {
+    throw new GeneralException("nermApplicationName is required.");
+}
+if (!doJobTitle &amp;&amp; !doDepartment &amp;&amp; !doLocation) {
+    throw new GeneralException("Nothing selected for synchronization.");
+}
+if (doJobTitle &amp;&amp; Util.isNullOrEmpty(customJobTitleProfileTypeId)) {
+    throw new GeneralException("customJobTitleProfileTypeId is required.");
+}
+if (doDepartment &amp;&amp; Util.isNullOrEmpty(customDepartmentProfileTypeId)) {
+    throw new GeneralException("customDepartmentProfileTypeId is required.");
+}
+if (doLocation &amp;&amp; Util.isNullOrEmpty(customLocationProfileTypeId)) {
+    throw new GeneralException("customLocationProfileTypeId is required.");
+}
+
+Application psApplication = context.getObjectByName(Application.class, peopleSoftApplicationName);
+if (psApplication == null) {
+    throw new GeneralException("PeopleSoft Application not found: " + peopleSoftApplicationName);
+}
+
+loadNermConfiguration(nermApplicationName);
+
+generateNermAccessToken();
+
+Map finalResultJT = new HashMap();
+Map finalResultD = new HashMap();
+Map finalResultL = new HashMap();
+
+if (doJobTitle) {
+if (logger.isDebugEnabled()) { 
+    logger.debug("STARTING JOB TITLE SYNC");
+	}
+    Map psJobTitles = loadPeopleSoftJobTitles(psApplication);
+    Map nermJobTitles = loadNermProfiles(customJobTitleProfileTypeId, NERM_JOB_CODE);
+    Map jobResult = reconcile("Job Title", psJobTitles, nermJobTitles, customJobTitleProfileTypeId, createEnabled, deleteEnabled, createThreshold, deleteThreshold);
+    finalResultJT.put("JobTitle", jobResult);
+}
+/*
+ * DEPARTMENT SYNC
+ */
+if (doDepartment) {
+if (logger.isDebugEnabled()) { 
+    logger.debug("STARTING DEPARTMENT SYNC");
+	}
+    Map psDepartments = loadPeopleSoftDepartments(psApplication);
+    Map nermDepartments = loadNermProfiles(customDepartmentProfileTypeId, NERM_COST_CENTER);
+    Map departmentResult = reconcile("Department", psDepartments, nermDepartments, customDepartmentProfileTypeId, createEnabled, deleteEnabled, createThreshold, deleteThreshold);
+    finalResultD.put("Department", departmentResult);
+}
+/*
+ * LOCATION SYNC
+ */
+if (doLocation) {
+if (logger.isDebugEnabled()) { 
+    logger.debug("STARTING LOCATION SYNC");
+	}
+    Map psLocations = loadPeopleSoftLocations(psApplication);
+    Map nermLocations = loadNermProfiles(customLocationProfileTypeId, NERM_LOCATION_CODE);
+    Map locationResult = reconcile("Location", psLocations, nermLocations, customLocationProfileTypeId, createEnabled, deleteEnabled, createThreshold, deleteThreshold);
+    finalResultL.put("Location", locationResult);
+}
+
+taskResult.addMessage(new Message(Message.Type.Info, finalResultJT.toString(),null));
+taskResult.addMessage(new Message(Message.Type.Info, finalResultD.toString(),null));
+taskResult.addMessage(new Message(Message.Type.Info, finalResultL.toString(),null));
+if (logger.isDebugEnabled()) { 
+logger.debug("--------------------------------------------------");
+logger.debug("PeopleSoft -> NERM Custom Profile Sync COMPLETED");
+logger.debug("Final Result JT = " + finalResultJT);
+logger.debug("Final Result Department = " + finalResultD);
+logger.debug("Final Result Location = " + finalResultL);
+logger.debug("--------------------------------------------------");
+}
+</Source>
+</Rule>
