@@ -23,12 +23,17 @@ import sailpoint.tools.Util;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.net.URL;
-import java.net.HttpURLConnection;
 import java.net.URLEncoder;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
+import org.apache.http.HttpEntity;
+import org.apache.http.HttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.client.methods.HttpDelete;
+import org.apache.http.client.methods.HttpUriRequest;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.util.EntityUtils;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import sailpoint.tools.Message;
@@ -135,53 +140,46 @@ void generateNermAccessToken() throws Exception {
 if (logger.isDebugEnabled()) { 
     logger.debug("Requesting NERM access token using Client ID + Client Secret.");
 	}
-    URL url = new URL(nermTokenUrl);
-    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-    connection.setRequestMethod("POST");
-    connection.setConnectTimeout(30000);
-    connection.setReadTimeout(60000);
-    connection.setDoOutput(true);
-    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-    connection.setRequestProperty("Accept", "application/json");
+
     String requestBody = "grant_type=client_credentials" + "&amp;client_id=" + URLEncoder.encode(nermClientId, "UTF-8") + "&amp;client_secret=" + URLEncoder.encode(context.decrypt(nermClientSecret), "UTF-8");
-    OutputStream output = connection.getOutputStream();
-    output.write(requestBody.getBytes("UTF-8"));
-    output.flush();
-    output.close();
-    int responseCode = connection.getResponseCode();
-    BufferedReader reader = null;
-    if (responseCode >= 200 &amp;&amp; responseCode &lt; 300) {
-        if (connection.getInputStream() != null) {
-            reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+
+    CloseableHttpClient httpClient = HttpClients.createDefault();
+    int responseCode = 0;
+    String response = "";
+    try {
+        HttpPost httpPost = new HttpPost(nermTokenUrl);
+        httpPost.setHeader("Content-Type", "application/x-www-form-urlencoded");
+        httpPost.setHeader("Accept", "application/json");
+        httpPost.setEntity(new StringEntity(requestBody, "UTF-8"));
+
+        HttpResponse httpResponse = httpClient.execute(httpPost);
+        responseCode = httpResponse.getStatusLine().getStatusCode();
+        HttpEntity entity = httpResponse.getEntity();
+        if (entity != null) {
+            response = EntityUtils.toString(entity, "UTF-8");
         }
-    } else {
-        if (connection.getErrorStream() != null) {
-            reader = new BufferedReader(new InputStreamReader(connection.getErrorStream(), "UTF-8"));
-        }
+    } finally {
+        httpClient.close();
     }
-    StringBuffer response = new StringBuffer();
-    if (reader != null) {
-        String line = null;
-        while ((line = reader.readLine()) != null) {
-            response.append(line);
-        }
-        reader.close();
-    }
-    connection.disconnect();
+
 	if (logger.isDebugEnabled()) { 
     logger.debug("NERM OAuth Response Code = " + responseCode);
 	}
+
     if (responseCode &lt; 200 || responseCode >= 300) {
-        throw new GeneralException("NERM OAuth authentication failed." + " HTTP=" + responseCode + " Response=" + response.toString());
+        throw new GeneralException("NERM OAuth authentication failed." + " HTTP=" + responseCode + " Response=" + response);
     }
-    JSONObject tokenResponse = new JSONObject(response.toString());
+
+    JSONObject tokenResponse = new JSONObject(response);
     nermAccessToken = getString(tokenResponse.opt("access_token"));
     if (Util.isNullOrEmpty(nermAccessToken)) {
         nermAccessToken = getString(tokenResponse.opt("accessToken"));
     }
+
     if (Util.isNullOrEmpty(nermAccessToken)) {
         throw new GeneralException("NERM OAuth response does not contain access_token/accessToken.");
     }
+
 	if (logger.isDebugEnabled()) { 
     logger.debug("NERM authentication successful. Fresh access token obtained.");
 	}
@@ -316,59 +314,64 @@ String callNerm(String method, String endpoint, String body) throws Exception {
     if (Util.isNullOrEmpty(nermBaseUrl)) {
         throw new GeneralException("NERM Base URL is empty.");
     }
+
     if (Util.isNullOrEmpty(nermAccessToken)) {
         throw new GeneralException("NERM Access Token is empty.");
     }
+
     String baseUrl = nermBaseUrl;
     if (baseUrl.endsWith("/") &amp;&amp; endpoint.startsWith("/")) {
         baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
     }
+
     String urlString = baseUrl + endpoint;
 	if (logger.isDebugEnabled()) { 
     logger.debug("NERM API Request = " + method + " " + urlString);
 	}
-    URL url = new URL(urlString);
-    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-    connection.setRequestMethod(method);
-    connection.setConnectTimeout(30000);
-    connection.setReadTimeout(60000);
-    connection.setRequestProperty("Authorization", "Bearer " + nermAccessToken);
-    connection.setRequestProperty("Accept", "application/json");
-    connection.setRequestProperty("Content-Type", "application/json");
-    if (body != null &amp;&amp; body.length() > 0) {
-        connection.setDoOutput(true);
-        OutputStream output = connection.getOutputStream();
-        output.write(body.getBytes("UTF-8"));
-        output.flush();
-        output.close();
-    }
-    int responseCode = connection.getResponseCode();
-    BufferedReader reader = null;
-    if (responseCode >= 200 &amp;&amp; responseCode &lt; 300) {
-        if (connection.getInputStream() != null) {
-            reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+
+    HttpUriRequest request = null;
+
+    if ("GET".equalsIgnoreCase(method)) {
+        request = new HttpGet(urlString);
+    } else if ("POST".equalsIgnoreCase(method)) {
+        HttpPost httpPost = new HttpPost(urlString);
+        if (body != null &amp;&amp; body.length() > 0) {
+            httpPost.setEntity(new StringEntity(body, "UTF-8"));
         }
+        request = httpPost;
+    } else if ("DELETE".equalsIgnoreCase(method)) {
+        request = new HttpDelete(urlString);
     } else {
-        if (connection.getErrorStream() != null) {
-            reader = new BufferedReader(new InputStreamReader(connection.getErrorStream(), "UTF-8"));
-        }
+        throw new GeneralException("Unsupported NERM HTTP method: " + method);
     }
-    StringBuffer response = new StringBuffer();
-    if (reader != null) {
-        String line = null;
-        while ((line = reader.readLine()) != null) {
-            response.append(line);
+
+    request.setHeader("Authorization", "Bearer " + nermAccessToken);
+    request.setHeader("Accept", "application/json");
+    request.setHeader("Content-Type", "application/json");
+
+    CloseableHttpClient httpClient = HttpClients.createDefault();
+    int responseCode = 0;
+    String response = "";
+    try {
+        HttpResponse httpResponse = httpClient.execute(request);
+        responseCode = httpResponse.getStatusLine().getStatusCode();
+        HttpEntity entity = httpResponse.getEntity();
+        if (entity != null) {
+            response = EntityUtils.toString(entity, "UTF-8");
         }
-        reader.close();
+    } finally {
+        httpClient.close();
     }
-    connection.disconnect();
+
 	if (logger.isDebugEnabled()) { 
     logger.debug("NERM Response Code = " + responseCode);
 	}
+
     if (responseCode &lt; 200 || responseCode >= 300) {
-        throw new GeneralException("NERM API failed." + " Method=" + method + " Endpoint=" + endpoint + " HTTP=" + responseCode + " Response=" + response.toString());
+        throw new GeneralException("NERM API failed." + " Method=" + method + " Endpoint=" + endpoint + " HTTP=" + responseCode + " Response=" + response);
     }
-    return response.toString();
+
+    return response;
 }
 /*
  * Method: jsonAttributesToMap
