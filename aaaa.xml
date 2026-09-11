@@ -1,0 +1,108 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE Rule PUBLIC "sailpoint.dtd" "sailpoint.dtd">
+<Rule created="1784391956798" id="0a1691709f5c1276819f760c793e6686" language="beanshell" modified="1789141226415" name="Rule_Correlation_NERM_User" significantModified="1789141226415" type="Correlation">
+  <Description>match = </Description>
+  <Signature returnType="Map">
+    <Inputs>
+      <Argument name="log" type="org.apache.commons.logging.Log">
+        <Description>
+          The log object associated with the SailPointContext.
+        </Description>
+      </Argument>
+      <Argument name="context" type="sailpoint.api.SailPointContext">
+        <Description>
+          A sailpoint.api.SailPointContext object that can be used to query the database if necessary.
+        </Description>
+      </Argument>
+      <Argument name="environment" type="Map">
+        <Description>
+          Arguments passed to the aggregation task.
+        </Description>
+      </Argument>
+      <Argument name="application">
+        <Description>
+          Application being aggregated.
+        </Description>
+      </Argument>
+      <Argument name="account">
+        <Description>
+          A sailpoint.object.ResourceObject returned from the
+          collector.
+        </Description>
+      </Argument>
+      <Argument name="link">
+        <Description>
+          Existing link to this account.
+        </Description>
+      </Argument>
+    </Inputs>
+    <Returns>
+      <Argument name="identityName">
+        <Description>
+          The name of an Identity object.
+        </Description>
+      </Argument>
+      <Argument name="identity">
+        <Description>
+          A fully resolved Identity object if the rule wants
+          to do its own queries to locate the identity.
+        </Description>
+      </Argument>
+      <Argument name="identityAttributeName">
+        <Description>
+          The name of the extended attribute that can be used
+          to locate an existing identity.
+        </Description>
+      </Argument>
+      <Argument name="identityAttributeValue">
+        <Description>
+          The value of the named extended attribute that can be used
+          to locate an existing identity. This attribute is used
+          together with the identityAttributeName argument.
+        </Description>
+      </Argument>
+    </Returns>
+  </Signature>
+  <Source>
+  import sailpoint.object.Identity;
+  import sailpoint.object.Filter;
+  import sailpoint.object.QueryOptions;
+  import org.apache.log4j.Logger;
+
+  Logger logger = Logger.getLogger( "rule.correlation.nermUser" );
+
+  String email = account.getStringAttribute("email");
+  Identity match = null;
+  if ( email == null @or email.trim().length( ) == 0 )
+  {
+    return new HashMap();
+  }
+  email= email.trim( );
+  Filter filter = Filter.ignoreCase(Filter.eq("email",email));
+  QueryOptions qo = new QueryOptions();
+  qo.add(filter);
+
+  List identities= context.getObjects( Identity.class, qo );
+
+  if(identities ! = null @and  identities.size() == 1)
+  {
+    match = identities.get(0);
+  }
+
+  if ( match != null )
+  {
+    if ( logger.isInfoEnabled( ) )
+    {
+      logger.info( "[NERM user] " + login + " correlated to identity " + match.getName( ) );
+    }
+    HashMap result = new HashMap( );
+    result.put( "identity", match );
+    return result;
+  }
+
+  if ( logger.isDebugEnabled( ) )
+  {
+    logger.debug( "[NERM user] no identity named '" + login + "' - not correlating (account " + account.getIdentity( ) + ")" );
+  }
+  return new HashMap( );</Source>
+</Rule>
